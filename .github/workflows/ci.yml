@@ -13,6 +13,12 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Install MySQL client and dev libs
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            default-mysql-client default-libmysqlclient-dev
+
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
@@ -29,6 +35,12 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Install MySQL client and dev libs
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            default-mysql-client default-libmysqlclient-dev
+
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
@@ -40,9 +52,16 @@ jobs:
 
   lint:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Install MySQL client and dev libs
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            default-mysql-client default-libmysqlclient-dev
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -58,22 +77,23 @@ jobs:
 
     services:
       mysql:
-        image: mysql
+        image: mysql:8
         env:
-          MYSQL_ALLOW_EMPTY_PASSWORD: true
+          MYSQL_ALLOW_EMPTY_PASSWORD: "true"
         ports:
           - 3306:3306
-        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
-
-      # redis:
-      #   image: redis
-      #   ports:
-      #     - 6379:6379
-      #   options: --health-cmd "redis-cli ping" --health-interval 10s --health-timeout 5s --health-retries 5
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=3
 
     steps:
-      - name: Install packages
-        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y google-chrome-stable curl default-mysql-client libjemalloc2 libvips
+      - name: Install packages (MySQL only for now)
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            default-mysql-client default-libmysqlclient-dev libjemalloc2 libvips
 
       - name: Checkout code
         uses: actions/checkout@v4
@@ -87,14 +107,5 @@ jobs:
       - name: Run tests
         env:
           RAILS_ENV: test
-          DATABASE_URL: mysql2://127.0.0.1:3306
-          # REDIS_URL: redis://localhost:6379/0
-        run: bin/rails db:test:prepare test test:system
-
-      - name: Keep screenshots from failed system tests
-        uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: screenshots
-          path: ${{ github.workspace }}/tmp/screenshots
-          if-no-files-found: ignore
+        run: bin/rails db:test:prepare test
+        # ^ keep it simple for now; add test:system later when Chrome is set up

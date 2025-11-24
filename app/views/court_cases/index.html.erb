@@ -1,0 +1,37 @@
+<h1>Court Cases</h1>
+
+<p>
+  <%= link_to "New Court Case", new_court_case_path %> |
+  <%= link_to "People", people_path %> |
+  <%= link_to "Courts", courts_path %>
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Case ID</th>
+      <th>Court</th>
+      <th>Created</th>
+      <th>Updated</th>
+      <th>Fees</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @court_cases.each do |cc| %>
+      <tr>
+        <td><%= cc.case_id %></td>
+        <td><%= cc.court&.name %></td>
+        <td><%= cc.case_created_sate %></td>
+        <td><%= cc.case_updated_date %></td>
+        <td><%= cc.court_fees %></td>
+        <td>
+          <%= link_to "Show", court_case_path(cc) %> |
+          <%= link_to "Edit", edit_court_case_path(cc) %> |
+          <%= link_to "Delete", court_case_path(cc),
+                      data: { turbo_method: :delete, turbo_confirm: "Are you sure?" } %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

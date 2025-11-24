@@ -1,0 +1,27 @@
+<h1>Person Details</h1>
+
+<p><strong>ID:</strong> <%= @person.person_id %></p>
+<p><strong>First name:</strong> <%= @person.first_name %></p>
+<p><strong>Middle name:</strong> <%= @person.middle_name %></p>
+<p><strong>Last name:</strong> <%= @person.last_name %></p>
+<p><strong>Title:</strong> <%= @person.title %></p>
+<p><strong>Age:</strong> <%= @person.age %></p>
+<p><strong>Date of birth:</strong> <%= @person.date_of_birth %></p>
+
+<p><strong>Address:</strong><br>
+  <%= @person.street %><br>
+  <%= @person.unit %><br>
+  <%= @person.city %>, <%= @person.state %> <%= @person.zip %><br>
+  County: <%= @person.county %><br>
+  PO Box: <%= @person.po_box %>
+</p>
+
+<p><strong>Occupation:</strong> <%= @person.occupation %></p>
+<p><strong>Marital status:</strong> <%= @person.marital_status %></p>
+<p><strong>Deceased:</strong> <%= @person.deceased ? "Yes" : "No" %></p>
+<p><strong>Date of death:</strong> <%= @person.date_of_death %></p>
+
+<p>
+  <%= link_to "Edit", edit_person_path(@person) %> |
+  <%= link_to "Back to People", people_path %>
+</p>

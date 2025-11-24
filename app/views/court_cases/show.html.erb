@@ -1,0 +1,22 @@
+<h1>Court Case <%= @court_case.case_id %></h1>
+
+<p><strong>Court:</strong> <%= @court_case.court&.name %></p>
+<p><strong>Created:</strong> <%= @court_case.case_created_sate %></p>
+<p><strong>Updated:</strong> <%= @court_case.case_updated_date %></p>
+<p><strong>Court fees:</strong> <%= @court_case.court_fees %></p>
+
+<hr>
+
+<% if @court_case.judgement %>
+  <h2>Judgement</h2>
+  <p><strong>Verdict by:</strong> <%= @court_case.judgement.verdict_by %></p>
+  <p><strong>Judgement date:</strong> <%= @court_case.judgement.judgement_date %></p>
+  <p><strong>Final?</strong> <%= @court_case.judgement.is_final ? "Yes" : "No" %></p>
+  <p><strong>Verdict:</strong> <%= @court_case.judgement.verdict&.name %></p>
+  <p><strong>Punishment:</strong> <%= @court_case.judgement.punishment&.description %></p>
+<% end %>
+
+<p>
+  <%= link_to "Edit", edit_court_case_path(@court_case) %> |
+  <%= link_to "Back to Court Cases", court_cases_path %>
+</p>

@@ -1,0 +1,96 @@
+<%= form_with(model: @person, local: true) do |f| %>
+  <% if @person.errors.any? %>
+    <div style="color: red;">
+      <h2><%= pluralize(@person.errors.count, "error") %> prohibited this person from being saved:</h2>
+      <ul>
+        <% @person.errors.full_messages.each do |msg| %>
+          <li><%= msg %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <fieldset>
+    <legend>Basic Info</legend>
+    <div>
+      <%= f.label :first_name %><br>
+      <%= f.text_field :first_name %>
+    </div>
+    <div>
+      <%= f.label :middle_name %><br>
+      <%= f.text_field :middle_name %>
+    </div>
+    <div>
+      <%= f.label :last_name %><br>
+      <%= f.text_field :last_name %>
+    </div>
+    <div>
+      <%= f.label :title %><br>
+      <%= f.text_field :title %>
+    </div>
+    <div>
+      <%= f.label :age %><br>
+      <%= f.number_field :age %>
+    </div>
+    <div>
+      <%= f.label :date_of_birth %><br>
+      <%= f.date_field :date_of_birth %>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Address</legend>
+    <div>
+      <%= f.label :street %><br>
+      <%= f.text_field :street %>
+    </div>
+    <div>
+      <%= f.label :unit %><br>
+      <%= f.text_field :unit %>
+    </div>
+    <div>
+      <%= f.label :city %><br>
+      <%= f.text_field :city %>
+    </div>
+    <div>
+      <%= f.label :county %><br>
+      <%= f.text_field :county %>
+    </div>
+    <div>
+      <%= f.label :state %><br>
+      <%= f.text_field :state %>
+    </div>
+    <div>
+      <%= f.label :zip %><br>
+      <%= f.text_field :zip %>
+    </div>
+    <div>
+      <%= f.label :po_box %><br>
+      <%= f.text_field :po_box %>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Other</legend>
+    <div>
+      <%= f.label :occupation %><br>
+      <%= f.text_field :occupation %>
+    </div>
+    <div>
+      <%= f.label :marital_status %><br>
+      <%= f.text_field :marital_status %>
+    </div>
+    <div>
+      <%= f.label :deceased %><br>
+      <%= f.check_box :deceased %>
+    </div>
+    <div>
+      <%= f.label :date_of_death %><br>
+      <%= f.date_field :date_of_death %>
+    </div>
+  </fieldset>
+
+  <div>
+    <%= f.submit %>
+  </div>
+<% end %>

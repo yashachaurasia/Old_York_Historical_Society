@@ -73,39 +73,41 @@ jobs:
         run: bin/rubocop -f github
 
   test:
-    runs-on: ubuntu-latest
+  runs-on: ubuntu-latest
 
-    services:
-      mysql:
-        image: mysql:8
-        env:
-          MYSQL_ALLOW_EMPTY_PASSWORD: "true"
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=3
+  services:
+    mysql:
+      image: mysql:8
+      env:
+        MYSQL_ALLOW_EMPTY_PASSWORD: "true"
+      ports:
+        - 3306:3306
+      options: >-
+        --health-cmd="mysqladmin ping -h 127.0.0.1"
+        --health-interval=10s
+        --health-timeout=5s
+        --health-retries=3
 
-    steps:
-      - name: Install packages (MySQL only for now)
-        run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y \
-            default-mysql-client default-libmysqlclient-dev libjemalloc2 libvips
+  steps:
+    - name: Install packages
+      run: |
+        sudo apt-get update
+        sudo apt-get install --no-install-recommends -y \
+          default-mysql-client default-libmysqlclient-dev libjemalloc2 libvips
 
-      - name: Checkout code
-        uses: actions/checkout@v4
+    - name: Checkout code
+      uses: actions/checkout@v4
 
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: .ruby-version
-          bundler-cache: true
+    - name: Set up Ruby
+      uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: .ruby-version
+        bundler-cache: true
 
-      - name: Run tests
-        env:
-          RAILS_ENV: test
-        run: bin/rails db:test:prepare test
+    - name: Run tests
+      env:
+        RAILS_ENV: test
+      run: |
+        bin/rails db:test:prepare
+        bin/rails test
         # ^ keep it simple for now; add test:system later when Chrome is set up

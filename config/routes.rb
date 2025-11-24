@@ -11,4 +11,22 @@ Rails.application.routes.draw do
 
   # Defines the root path route ("/")
   # root "posts#index"
+  # Core resources (backed by your existing MySQL schema)
+  resources :people
+  resources :courts
+  resources :court_cases
+  resources :accusations
+  resources :citations
+  resources :punishments
+  resources :verdicts
+  resources :judgements
+
+  # Join / bridge tables
+  resources :case_accusations, only: [:index, :create]
+  resources :case_citations,   only: [:index, :create]
+  resources :participations,   only: [:index, :create]
+  resources :relationships,    only: [:index, :create]
+
+  # Root page – you can change this to :people or anything else later
+  root "court_cases#index"
 end

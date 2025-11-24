@@ -1,0 +1,36 @@
+<%= form_with(model: @court_case, local: true) do |f| %>
+  <% if @court_case.errors.any? %>
+    <div style="color: red;">
+      <h2><%= pluralize(@court_case.errors.count, "error") %> prohibited this case from being saved:</h2>
+      <ul>
+        <% @court_case.errors.full_messages.each do |msg| %>
+          <li><%= msg %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div>
+    <%= f.label :court_id, "Court" %><br>
+    <%= f.collection_select :court_id, @courts, :court_id, :name, prompt: "Select a court" %>
+  </div>
+
+  <div>
+    <%= f.label :case_created_sate, "Case created date" %><br>
+    <%= f.date_field :case_created_sate %>
+  </div>
+
+  <div>
+    <%= f.label :case_updated_date, "Case updated date" %><br>
+    <%= f.date_field :case_updated_date %>
+  </div>
+
+  <div>
+    <%= f.label :court_fees %><br>
+    <%= f.number_field :court_fees, step: 0.01 %>
+  </div>
+
+  <div>
+    <%= f.submit %>
+  </div>
+<% end %>

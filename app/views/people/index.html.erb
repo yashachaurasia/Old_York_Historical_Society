@@ -1,0 +1,33 @@
+<h1>People</h1>
+
+<p><%= link_to "New Person", new_person_path %></p>
+
+<table>
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Full name</th>
+      <th>City</th>
+      <th>State</th>
+      <th>Occupation</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @people.each do |person| %>
+      <tr>
+        <td><%= person.person_id %></td>
+        <td><%= [person.first_name, person.last_name].compact.join(" ") %></td>
+        <td><%= person.city %></td>
+        <td><%= person.state %></td>
+        <td><%= person.occupation %></td>
+        <td>
+          <%= link_to "Show", person_path(person) %> |
+          <%= link_to "Edit", edit_person_path(person) %> |
+          <%= link_to "Delete", person_path(person),
+                      data: { turbo_method: :delete, turbo_confirm: "Are you sure?" } %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

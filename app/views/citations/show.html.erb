@@ -1,0 +1,53 @@
+<div class="page-header">
+  <h1><%= @citation.citation_code %></h1>
+  <div class="actions">
+    <% if policy(@citation).edit? %>
+      <%= link_to "Edit", edit_citation_path(@citation), class: "btn btn-secondary" %>
+    <% end %>
+    <% if policy(@citation).destroy? %>
+      <%= link_to "Delete", @citation, data: { turbo_method: :delete, turbo_confirm: "Are you sure?" }, class: "btn btn-danger" %>
+    <% end %>
+    <%= link_to "Back to Citations", citations_path, class: "btn" %>
+  </div>
+</div>
+
+<div class="details-card">
+  <h2>Citation Details</h2>
+  <dl class="details-grid">
+    <dt>Code:</dt>
+    <dd><%= @citation.citation_code %></dd>
+    
+    <dt>Description:</dt>
+    <dd><%= @citation.description %></dd>
+  </dl>
+</div>
+
+<div class="details-card">
+  <h2>Cases with this Citation (<%= @case_citations.count %>)</h2>
+  <% if @case_citations.any? %>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Case ID</th>
+          <th>Court</th>
+          <th>Date</th>
+          <th>Notes</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @case_citations.each do |case_citation| %>
+          <tr>
+            <td><%= case_citation.court_case.case_id %></td>
+            <td><%= case_citation.court_case.court.name %></td>
+            <td><%= case_citation.court_case.case_created_date.strftime("%Y-%m-%d") %></td>
+            <td><%= truncate(case_citation.notes, length: 50) %></td>
+            <td><%= link_to "View Case", case_citation.court_case, class: "btn-small" %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <p class="empty-state">This citation has not been used in any cases yet.</p>
+  <% end %>
+</div>

@@ -1,0 +1,37 @@
+<div class="page-header">
+  <h1>Punishments</h1>
+  <% if policy(Punishment).new? %>
+    <%= link_to "New Punishment", new_punishment_path, class: "btn btn-primary" %>
+  <% end %>
+</div>
+
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Code</th>
+      <th>Description</th>
+      <th>Fine Amount</th>
+      <th>Used in Judgements</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @punishments.each do |punishment| %>
+      <tr>
+        <td><%= punishment.punishment_code %></td>
+        <td><%= truncate(punishment.description, length: 80) %></td>
+        <td><%= number_to_currency(punishment.fine_amount) if punishment.fine_amount %></td>
+        <td><%= punishment.judgements.count %></td>
+        <td class="actions">
+          <%= link_to "View", punishment, class: "btn-small" %>
+          <% if policy(punishment).edit? %>
+            <%= link_to "Edit", edit_punishment_path(punishment), class: "btn-small btn-secondary" %>
+          <% end %>
+          <% if policy(punishment).destroy? %>
+            <%= link_to "Delete", punishment, data: { turbo_method: :delete, turbo_confirm: "Delete?" }, class: "btn-small btn-danger" %>
+          <% end %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

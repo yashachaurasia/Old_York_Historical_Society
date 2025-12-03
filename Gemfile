@@ -60,3 +60,9 @@ group :test do
 end
 
 gem "dotenv-rails", groups: [:development, :test, :production]
+
+# Authentication & Authorization
+gem 'devise'
+gem 'pundit'
+
+gem 'rack-attack'

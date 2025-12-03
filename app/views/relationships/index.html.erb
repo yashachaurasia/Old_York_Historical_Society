@@ -1,0 +1,35 @@
+<div class="page-header">
+  <h1>Relationships</h1>
+  <% if policy(Relationship).new? %>
+    <%= link_to "New Relationship", new_relationship_path, class: "btn btn-primary" %>
+  <% end %>
+</div>
+
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Person</th>
+      <th>Relationship</th>
+      <th>Related To</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @relationships.each do |relationship| %>
+      <tr>
+        <td><%= link_to "#{relationship.person.first_name} #{relationship.person.last_name}", relationship.person %></td>
+        <td><%= relationship.relation.titleize %></td>
+        <td><%= link_to "#{relationship.related_person.first_name} #{relationship.related_person.last_name}", relationship.related_person %></td>
+        <td class="actions">
+          <%= link_to "View Person 1", relationship.person, class: "btn-small" %>
+          <%= link_to "View Person 2", relationship.related_person, class: "btn-small" %>
+          <% if policy(relationship).destroy? %>
+            <%= link_to "Delete", relationship_path(related_id: relationship.related_id, related_to: relationship.related_to), 
+                data: { turbo_method: :delete, turbo_confirm: "Delete this relationship?" }, 
+                class: "btn-small btn-danger" %>
+          <% end %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

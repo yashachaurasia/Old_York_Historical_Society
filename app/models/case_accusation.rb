@@ -1,7 +1,5 @@
-class CaseAccusation < ApplicationRecord
+class CaseAccusation < OyhsRecord
   self.table_name = "caseAccusation"
-  # Composite PK (case_id, accusation_code) – Rails doesn't natively support this.
-  # Treat as a table without a single primary key:
   self.primary_key = nil
 
   belongs_to :court_case,

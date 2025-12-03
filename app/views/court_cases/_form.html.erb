@@ -1,36 +1,34 @@
-<%= form_with(model: @court_case, local: true) do |f| %>
-  <% if @court_case.errors.any? %>
-    <div style="color: red;">
-      <h2><%= pluralize(@court_case.errors.count, "error") %> prohibited this case from being saved:</h2>
+<%= form_with(model: court_case, class: "form") do |form| %>
+  <% if court_case.errors.any? %>
+    <div class="error-messages">
+      <h2><%= pluralize(court_case.errors.count, "error") %> prohibited this case from being saved:</h2>
       <ul>
-        <% @court_case.errors.full_messages.each do |msg| %>
-          <li><%= msg %></li>
+        <% court_case.errors.each do |error| %>
+          <li><%= error.full_message %></li>
         <% end %>
       </ul>
     </div>
   <% end %>
 
-  <div>
-    <%= f.label :court_id, "Court" %><br>
-    <%= f.collection_select :court_id, @courts, :court_id, :name, prompt: "Select a court" %>
+  <div class="form-group">
+    <%= form.label :court_id, "Court" %>
+    <%= form.collection_select :court_id, @courts, :court_id, :name, { prompt: "Select a court" }, { required: true, class: "form-control" } %>
   </div>
 
-  <div>
-    <%= f.label :case_created_sate, "Case created date" %><br>
-    <%= f.date_field :case_created_sate %>
+  <div class="form-row">
+    <div class="form-group">
+      <%= form.label :case_created_date %>
+      <%= form.date_field :case_created_date, class: "form-control" %>
+    </div>
+
+    <div class="form-group">
+      <%= form.label :court_fees %>
+      <%= form.number_field :court_fees, step: 0.01, min: 0, class: "form-control" %>
+    </div>
   </div>
 
-  <div>
-    <%= f.label :case_updated_date, "Case updated date" %><br>
-    <%= f.date_field :case_updated_date %>
-  </div>
-
-  <div>
-    <%= f.label :court_fees %><br>
-    <%= f.number_field :court_fees, step: 0.01 %>
-  </div>
-
-  <div>
-    <%= f.submit %>
+  <div class="form-actions">
+    <%= form.submit class: "btn btn-primary" %>
+    <%= link_to "Cancel", court_case.persisted? ? court_case : court_cases_path, class: "btn btn-secondary" %>
   </div>
 <% end %>

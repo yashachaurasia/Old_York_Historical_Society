@@ -1,0 +1,53 @@
+<div class="page-header">
+  <h1><%= @accusation.accusation_code %></h1>
+  <div class="actions">
+    <% if policy(@accusation).edit? %>
+      <%= link_to "Edit", edit_accusation_path(@accusation), class: "btn btn-secondary" %>
+    <% end %>
+    <% if policy(@accusation).destroy? %>
+      <%= link_to "Delete", @accusation, data: { turbo_method: :delete, turbo_confirm: "Are you sure?" }, class: "btn btn-danger" %>
+    <% end %>
+    <%= link_to "Back to Accusations", accusations_path, class: "btn" %>
+  </div>
+</div>
+
+<div class="details-card">
+  <h2>Accusation Details</h2>
+  <dl class="details-grid">
+    <dt>Code:</dt>
+    <dd><%= @accusation.accusation_code %></dd>
+    
+    <dt>Description:</dt>
+    <dd><%= @accusation.description %></dd>
+  </dl>
+</div>
+
+<div class="details-card">
+  <h2>Cases with this Accusation (<%= @case_accusations.count %>)</h2>
+  <% if @case_accusations.any? %>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Case ID</th>
+          <th>Court</th>
+          <th>Date</th>
+          <th>Evidence</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @case_accusations.each do |case_accusation| %>
+          <tr>
+            <td><%= case_accusation.court_case.case_id %></td>
+            <td><%= case_accusation.court_case.court.name %></td>
+            <td><%= case_accusation.court_case.case_created_date.strftime("%Y-%m-%d") %></td>
+            <td><%= truncate(case_accusation.evidence, length: 50) %></td>
+            <td><%= link_to "View Case", case_accusation.court_case, class: "btn-small" %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <p class="empty-state">This accusation has not been used in any cases yet.</p>
+  <% end %>
+</div>

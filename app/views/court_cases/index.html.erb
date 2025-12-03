@@ -1,35 +1,39 @@
-<h1>Court Cases</h1>
+<div class="page-header">
+  <h1>Court Cases</h1>
+  <% if policy(CourtCase).new? %>
+    <%= link_to "New Case", new_court_case_path, class: "btn btn-primary" %>
+  <% end %>
+</div>
 
-<p>
-  <%= link_to "New Court Case", new_court_case_path %> |
-  <%= link_to "People", people_path %> |
-  <%= link_to "Courts", courts_path %>
-</p>
-
-<table>
+<table class="data-table">
   <thead>
     <tr>
       <th>Case ID</th>
       <th>Court</th>
-      <th>Created</th>
-      <th>Updated</th>
-      <th>Fees</th>
-      <th></th>
+      <th>Created Date</th>
+      <th>Updated Date</th>
+      <th>Court Fees</th>
+      <th>Participants</th>
+      <th>Actions</th>
     </tr>
   </thead>
   <tbody>
-    <% @court_cases.each do |cc| %>
+    <% @court_cases.each do |court_case| %>
       <tr>
-        <td><%= cc.case_id %></td>
-        <td><%= cc.court&.name %></td>
-        <td><%= cc.case_created_sate %></td>
-        <td><%= cc.case_updated_date %></td>
-        <td><%= cc.court_fees %></td>
-        <td>
-          <%= link_to "Show", court_case_path(cc) %> |
-          <%= link_to "Edit", edit_court_case_path(cc) %> |
-          <%= link_to "Delete", court_case_path(cc),
-                      data: { turbo_method: :delete, turbo_confirm: "Are you sure?" } %>
+        <td><%= court_case.case_id %></td>
+        <td><%= court_case.court.name %></td>
+        <td><%= court_case.case_created_date.strftime("%Y-%m-%d") %></td>
+        <td><%= court_case.case_updated_date.strftime("%Y-%m-%d") %></td>
+        <td><%= number_to_currency(court_case.court_fees) %></td>
+        <td><%= court_case.participations.count %></td>
+        <td class="actions">
+          <%= link_to "View", court_case, class: "btn-small" %>
+          <% if policy(court_case).edit? %>
+            <%= link_to "Edit", edit_court_case_path(court_case), class: "btn-small btn-secondary" %>
+          <% end %>
+          <% if policy(court_case).destroy? %>
+            <%= link_to "Delete", court_case, data: { turbo_method: :delete, turbo_confirm: "Delete this case?" }, class: "btn-small btn-danger" %>
+          <% end %>
         </td>
       </tr>
     <% end %>

@@ -1,0 +1,56 @@
+<div class="page-header">
+  <h1><%= @punishment.punishment_code %></h1>
+  <div class="actions">
+    <% if policy(@punishment).edit? %>
+      <%= link_to "Edit", edit_punishment_path(@punishment), class: "btn btn-secondary" %>
+    <% end %>
+    <% if policy(@punishment).destroy? %>
+      <%= link_to "Delete", @punishment, data: { turbo_method: :delete, turbo_confirm: "Are you sure?" }, class: "btn btn-danger" %>
+    <% end %>
+    <%= link_to "Back to Punishments", punishments_path, class: "btn" %>
+  </div>
+</div>
+
+<div class="details-card">
+  <h2>Punishment Details</h2>
+  <dl class="details-grid">
+    <dt>Code:</dt>
+    <dd><%= @punishment.punishment_code %></dd>
+    
+    <dt>Description:</dt>
+    <dd><%= @punishment.description %></dd>
+    
+    <dt>Default Fine Amount:</dt>
+    <dd><%= @punishment.fine_amount ? number_to_currency(@punishment.fine_amount) : "Not specified" %></dd>
+  </dl>
+</div>
+
+<div class="details-card">
+  <h2>Judgements using this Punishment (<%= @judgements.count %>)</h2>
+  <% if @judgements.any? %>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Case ID</th>
+          <th>Verdict By</th>
+          <th>Date</th>
+          <th>Fine Applied</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @judgements.each do |judgement| %>
+          <tr>
+            <td><%= link_to judgement.case_id, judgement.court_case %></td>
+            <td><%= judgement.verdict_by %></td>
+            <td><%= judgement.judgement_date&.strftime("%Y-%m-%d") || "-" %></td>
+            <td><%= number_to_currency(judgement.fine_amount) %></td>
+            <td><%= link_to "View", judgement, class: "btn-small" %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <p class="empty-state">This punishment has not been used in any judgements yet.</p>
+  <% end %>
+</div>

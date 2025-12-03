@@ -2,74 +2,79 @@ class PeopleController < ApplicationController
   before_action :set_person, only: [:show, :edit, :update, :destroy]
 
   def index
-    @people = Person.order(:person_id)
-
-    respond_to do |format|
-      format.html # renders app/views/people/index.html.erb
-      format.json { render json: @people }
-    end
+    authorize Person
+    filters = {
+      deceased: params[:deceased],
+      state: params[:state],
+      search: params[:search]
+    }.compact
+    
+    @people = PersonService.find_all(filters)
   end
 
   def show
-    respond_to do |format|
-      format.html # renders app/views/people/show.html.erb
-      format.json { render json: @person }
-    end
+    authorize Person
+    @participations = PersonService.get_participations(@person['person_id'])
   end
 
   def new
-    @person = Person.new
-  end
-
-  def edit
+    authorize Person
+    @person = {}
   end
 
   def create
-    @person = Person.new(person_params)
-
-    respond_to do |format|
-      if @person.save
-        format.html { redirect_to @person, notice: "Person was successfully created." }
-        format.json { render json: @person, status: :created }
-      else
-        format.html { render :new, status: :unprocessable_entity }
-        format.json { render json: { errors: @person.errors.full_messages }, status: :unprocessable_entity }
-      end
+    authorize Person
+    
+    begin
+      person_id = PersonService.create(person_params)
+      redirect_to person_path(person_id), notice: 'Person was successfully created.'
+    rescue => e
+      flash.now[:alert] = "Error creating person: #{e.message}"
+      render :new, status: :unprocessable_entity
     end
   end
 
+  def edit
+    authorize Person
+  end
+
   def update
-    respond_to do |format|
-      if @person.update(person_params)
-        format.html { redirect_to @person, notice: "Person was successfully updated." }
-        format.json { render json: @person }
-      else
-        format.html { render :edit, status: :unprocessable_entity }
-        format.json { render json: { errors: @person.errors.full_messages }, status: :unprocessable_entity }
-      end
+    authorize Person
+    
+    begin
+      PersonService.update(@person['person_id'], person_params)
+      redirect_to person_path(@person['person_id']), notice: 'Person was successfully updated.'
+    rescue => e
+      flash.now[:alert] = "Error updating person: #{e.message}"
+      render :edit, status: :unprocessable_entity
     end
   end
 
   def destroy
-    @person.destroy
-    respond_to do |format|
-      format.html { redirect_to people_url, notice: "Person was successfully deleted." }
-      format.json { head :no_content }
+    authorize Person
+    
+    begin
+      PersonService.delete(@person['person_id'])
+      redirect_to people_url, notice: 'Person was successfully deleted.'
+    rescue => e
+      redirect_to people_url, alert: "Error deleting person: #{e.message}"
     end
   end
 
   private
 
   def set_person
-    @person = Person.find(params[:id])
+    @person = PersonService.find_by_id(params[:id])
+    unless @person
+      redirect_to people_path, alert: 'Person not found'
+    end
   end
 
   def person_params
     params.require(:person).permit(
-      :first_name, :middle_name, :last_name, :title,
-      :age, :date_of_birth, :street, :unit, :city, :county,
-      :state, :zip, :po_box, :occupation, :marital_status,
-      :deceased, :date_of_death
-    )
+      :first_name, :middle_name, :last_name, :suffix, :title, :alias,
+      :original_text, :age, :date_of_birth, :street, :unit, :city,
+      :county, :state, :zip, :deceased, :date_of_death
+    ).to_h.symbolize_keys
   end
 end

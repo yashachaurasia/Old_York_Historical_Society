@@ -1,0 +1,35 @@
+<div class="page-header">
+  <h1>Accusations</h1>
+  <% if policy(Accusation).new? %>
+    <%= link_to "New Accusation", new_accusation_path, class: "btn btn-primary" %>
+  <% end %>
+</div>
+
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Code</th>
+      <th>Description</th>
+      <th>Cases</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @accusations.each do |accusation| %>
+      <tr>
+        <td><%= accusation.accusation_code %></td>
+        <td><%= truncate(accusation.description, length: 100) %></td>
+        <td><%= accusation.case_accusations.count %></td>
+        <td class="actions">
+          <%= link_to "View", accusation, class: "btn-small" %>
+          <% if policy(accusation).edit? %>
+            <%= link_to "Edit", edit_accusation_path(accusation), class: "btn-small btn-secondary" %>
+          <% end %>
+          <% if policy(accusation).destroy? %>
+            <%= link_to "Delete", accusation, data: { turbo_method: :delete, turbo_confirm: "Delete?" }, class: "btn-small btn-danger" %>
+          <% end %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

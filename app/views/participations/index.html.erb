@@ -1,0 +1,36 @@
+<div class="page-header">
+  <h1>Participations</h1>
+  <% if policy(Participation).new? %>
+    <%= link_to "New Participation", new_participation_path, class: "btn btn-primary" %>
+  <% end %>
+</div>
+
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Case ID</th>
+      <th>Person</th>
+      <th>Role</th>
+      <th>Proxy</th>
+      <th>Court</th>
+      <th>Date</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @participations.each do |participation| %>
+      <tr>
+        <td><%= link_to participation.case_id, participation.court_case %></td>
+        <td><%= link_to "#{participation.person.first_name} #{participation.person.last_name}", participation.person %></td>
+        <td><%= participation.participant_type.titleize %></td>
+        <td><%= participation.proxy ? "Yes" : "No" %></td>
+        <td><%= participation.court_case.court.name %></td>
+        <td><%= participation.court_case.case_created_date.strftime("%Y-%m-%d") %></td>
+        <td class="actions">
+          <%= link_to "View Case", participation.court_case, class: "btn-small" %>
+          <%= link_to "View Person", participation.person, class: "btn-small" %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

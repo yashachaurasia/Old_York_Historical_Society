@@ -1,0 +1,28 @@
+<%= form_with(model: accusation, class: "form") do |form| %>
+  <% if accusation.errors.any? %>
+    <div class="error-messages">
+      <h2><%= pluralize(accusation.errors.count, "error") %> prohibited this accusation from being saved:</h2>
+      <ul>
+        <% accusation.errors.each do |error| %>
+          <li><%= error.full_message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="form-group">
+    <%= form.label :accusation_code, "Code (A-Z, _, - only)" %>
+    <%= form.text_field :accusation_code, required: true, pattern: "[A-Z_-]+", class: "form-control" %>
+    <small>Use uppercase letters, underscores, and hyphens only. No spaces.</small>
+  </div>
+
+  <div class="form-group">
+    <%= form.label :description %>
+    <%= form.text_area :description, required: true, rows: 5, class: "form-control" %>
+  </div>
+
+  <div class="form-actions">
+    <%= form.submit class: "btn btn-primary" %>
+    <%= link_to "Cancel", accusation.persisted? ? accusation : accusations_path, class: "btn btn-secondary" %>
+  </div>
+<% end %>

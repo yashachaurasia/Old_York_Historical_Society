@@ -1,45 +1,72 @@
 class VerdictsController < ApplicationController
-  protect_from_forgery with: :null_session
-  before_action :set_verdict, only: [:show, :update, :destroy]
+  before_action :set_verdict, only: [:show, :edit, :update, :destroy]
 
   def index
-    verdicts = Verdict.order(:verdict_code)
-    render json: verdicts
+    authorize Verdict
+    @verdicts = VerdictService.find_all
   end
 
   def show
-    render json: @verdict
+    authorize Verdict
+    @judgements = VerdictService.get_judgements(@verdict['verdict_code'])
+  end
+
+  def new
+    authorize Verdict
+    @verdict = {}
   end
 
   def create
-    verdict = Verdict.new(verdict_params)
-    if verdict.save
-      render json: verdict, status: :created
-    else
-      render json: { errors: verdict.errors.full_messages }, status: :unprocessable_entity
+    authorize Verdict
+    
+    begin
+      VerdictService.create(verdict_params)
+      redirect_to verdict_path(verdict_params[:verdict_code]), 
+                  notice: 'Verdict was successfully created.'
+    rescue => e
+      flash.now[:alert] = "Error creating verdict: #{e.message}"
+      render :new, status: :unprocessable_entity
     end
   end
 
+  def edit
+    authorize Verdict
+  end
+
   def update
-    if @verdict.update(verdict_params)
-      render json: @verdict
-    else
-      render json: { errors: @verdict.errors.full_messages }, status: :unprocessable_entity
+    authorize Verdict
+    
+    begin
+      VerdictService.update(@verdict['verdict_code'], verdict_params)
+      redirect_to verdict_path(@verdict['verdict_code']), 
+                  notice: 'Verdict was successfully updated.'
+    rescue => e
+      flash.now[:alert] = "Error updating verdict: #{e.message}"
+      render :edit, status: :unprocessable_entity
     end
   end
 
   def destroy
-    @verdict.destroy
-    head :no_content
+    authorize Verdict
+    
+    begin
+      VerdictService.delete(@verdict['verdict_code'])
+      redirect_to verdicts_url, notice: 'Verdict was successfully deleted.'
+    rescue => e
+      redirect_to verdicts_url, alert: "Error deleting verdict: #{e.message}"
+    end
   end
 
   private
 
   def set_verdict
-    @verdict = Verdict.find(params[:id])
+    @verdict = VerdictService.find_by_code(params[:id])
+    unless @verdict
+      redirect_to verdicts_path, alert: 'Verdict not found'
+    end
   end
 
   def verdict_params
-    params.require(:verdict).permit(:verdict_code, :name, :category)
+    params.require(:verdict).permit(:verdict_code, :name, :category).to_h.symbolize_keys
   end
 end

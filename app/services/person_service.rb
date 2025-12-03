@@ -1,0 +1,145 @@
+class PersonService < ApplicationService
+  # Find all persons with optional filters
+  def self.find_all(filters = {})
+    sql = <<-SQL
+      SELECT p.*
+      FROM person p
+      WHERE 1=1
+    SQL
+
+    params = {}
+
+    if filters[:deceased].present?
+      sql += " AND p.deceased = :deceased"
+      params[:deceased] = filters[:deceased]
+    end
+
+    if filters[:state].present?
+      sql += " AND p.state = :state"
+      params[:state] = filters[:state]
+    end
+
+    if filters[:search].present?
+      sql += " AND (p.first_name LIKE :search OR p.last_name LIKE :search)"
+      params[:search] = "%#{filters[:search]}%"
+    end
+
+    sql += " ORDER BY p.last_name, p.first_name"
+
+    execute_query(sql, params)
+  end
+
+  # Find person by ID
+  def self.find_by_id(person_id)
+    sql = <<-SQL
+      SELECT p.*
+      FROM person p
+      WHERE p.person_id = :person_id
+      LIMIT 1
+    SQL
+
+    result = execute_query(sql, { person_id: person_id })
+    result.first
+  end
+
+  # Create new person
+  def self.create(attributes)
+    sql = <<-SQL
+      INSERT INTO person (
+        first_name, middle_name, last_name, suffix, title, alias,
+        original_text, age, date_of_birth, street, unit, city,
+        county, state, zip, deceased, date_of_death
+      ) VALUES (
+        :first_name, :middle_name, :last_name, :suffix, :title, :alias,
+        :original_text, :age, :date_of_birth, :street, :unit, :city,
+        :county, :state, :zip, :deceased, :date_of_death
+      )
+    SQL
+
+    with_transaction do
+      execute_command(sql, sanitize_person_attributes(attributes))
+      # Get last inserted ID
+      last_id_result = execute_query("SELECT LAST_INSERT_ID() as id")
+      last_id_result.first['id']
+    end
+  end
+
+  # Update person
+  def self.update(person_id, attributes)
+    sql = <<-SQL
+      UPDATE person
+      SET first_name = :first_name,
+          middle_name = :middle_name,
+          last_name = :last_name,
+          suffix = :suffix,
+          title = :title,
+          alias = :alias,
+          original_text = :original_text,
+          age = :age,
+          date_of_birth = :date_of_birth,
+          street = :street,
+          unit = :unit,
+          city = :city,
+          county = :county,
+          state = :state,
+          zip = :zip,
+          deceased = :deceased,
+          date_of_death = :date_of_death
+      WHERE person_id = :person_id
+    SQL
+
+    params = sanitize_person_attributes(attributes).merge(person_id: person_id)
+    execute_command(sql, params)
+  end
+
+  # Delete person
+  def self.delete(person_id)
+    sql = "DELETE FROM person WHERE person_id = :person_id"
+    execute_command(sql, { person_id: person_id })
+  end
+
+  # Get person's case participations
+  def self.get_participations(person_id)
+    sql = <<-SQL
+      SELECT 
+        p.case_id,
+        p.participant_type,
+        p.proxy,
+        cc.case_created_date,
+        c.name as court_name,
+        c.city as court_city,
+        c.state as court_state
+      FROM participation p
+      INNER JOIN courtCase cc ON p.case_id = cc.case_id
+      INNER JOIN court c ON cc.court_id = c.court_id
+      WHERE p.person_id = :person_id
+      ORDER BY cc.case_created_date DESC
+    SQL
+
+    execute_query(sql, { person_id: person_id })
+  end
+
+  private
+
+  def self.sanitize_person_attributes(attrs)
+    {
+      first_name: attrs[:first_name] || 'UNKNOWN',
+      middle_name: attrs[:middle_name] || 'UNKNOWN',
+      last_name: attrs[:last_name] || 'UNKNOWN',
+      suffix: attrs[:suffix] || 'NA',
+      title: attrs[:title] || 'NA',
+      alias: attrs[:alias] || 'NA',
+      original_text: attrs[:original_text],
+      age: attrs[:age],
+      date_of_birth: attrs[:date_of_birth],
+      street: attrs[:street] || 'UNKNOWN',
+      unit: attrs[:unit] || 'UNKNOWN',
+      city: attrs[:city] || 'UNKNOWN',
+      county: attrs[:county] || 'UNKNOWN',
+      state: attrs[:state] || 'UNKNOWN',
+      zip: attrs[:zip] || 'UNKNOWN',
+      deceased: attrs[:deceased].nil? ? true : attrs[:deceased],
+      date_of_death: attrs[:date_of_death]
+    }
+  end
+end

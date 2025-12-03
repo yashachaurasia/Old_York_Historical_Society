@@ -1,6 +1,5 @@
-class CaseCitation < ApplicationRecord
+class CaseCitation < OyhsRecord
   self.table_name = "caseCitation"
-  # Composite PK (case_id, citation_code)
   self.primary_key = nil
 
   belongs_to :court_case,

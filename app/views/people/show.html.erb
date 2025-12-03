@@ -1,27 +1,78 @@
-<h1>Person Details</h1>
+<div class="page-header">
+  <h1>Person Details</h1>
+  <div class="actions">
+    <% if policy(@person).edit? %>
+      <%= link_to "Edit", edit_person_path(@person), class: "btn btn-secondary" %>
+    <% end %>
+    <% if policy(@person).destroy? %>
+      <%= link_to "Delete", @person, data: { turbo_method: :delete, turbo_confirm: "Are you sure?" }, class: "btn btn-danger" %>
+    <% end %>
+    <%= link_to "Back to List", people_path, class: "btn" %>
+  </div>
+</div>
 
-<p><strong>ID:</strong> <%= @person.person_id %></p>
-<p><strong>First name:</strong> <%= @person.first_name %></p>
-<p><strong>Middle name:</strong> <%= @person.middle_name %></p>
-<p><strong>Last name:</strong> <%= @person.last_name %></p>
-<p><strong>Title:</strong> <%= @person.title %></p>
-<p><strong>Age:</strong> <%= @person.age %></p>
-<p><strong>Date of birth:</strong> <%= @person.date_of_birth %></p>
+<div class="details-card">
+  <h2>Personal Information</h2>
+  <dl class="details-grid">
+    <dt>Full Name:</dt>
+    <dd><%= [(@person.title unless @person.title == 'NA'), @person.first_name, @person.middle_name, @person.last_name, (@person.suffix unless @person.suffix == 'NA')].compact.join(' ') %></dd>
+    
+    <% if @person.alias.present? && @person.alias != 'NA' %>
+      <dt>Alias:</dt>
+      <dd><%= @person.alias %></dd>
+    <% end %>
+    
+    <dt>Age:</dt>
+    <dd><%= @person.age || "Unknown" %></dd>
+    
+    <dt>Date of Birth:</dt>
+    <dd><%= @person.date_of_birth&.strftime("%B %d, %Y") || "Unknown" %></dd>
+    
+    <dt>Deceased:</dt>
+    <dd><%= @person.deceased ? "Yes" : "No" %></dd>
+    
+    <% if @person.date_of_death %>
+      <dt>Date of Death:</dt>
+      <dd><%= @person.date_of_death.strftime("%B %d, %Y") %></dd>
+    <% end %>
+  </dl>
+</div>
 
-<p><strong>Address:</strong><br>
-  <%= @person.street %><br>
-  <%= @person.unit %><br>
-  <%= @person.city %>, <%= @person.state %> <%= @person.zip %><br>
-  County: <%= @person.county %><br>
-  PO Box: <%= @person.po_box %>
-</p>
+<div class="details-card">
+  <h2>Address</h2>
+  <p>
+    <%= [@person.street, @person.unit, @person.city, @person.county, @person.state, @person.zip]
+        .reject { |x| x.blank? || x == 'UNKNOWN' }
+        .join(", ") %>
+  </p>
+</div>
 
-<p><strong>Occupation:</strong> <%= @person.occupation %></p>
-<p><strong>Marital status:</strong> <%= @person.marital_status %></p>
-<p><strong>Deceased:</strong> <%= @person.deceased ? "Yes" : "No" %></p>
-<p><strong>Date of death:</strong> <%= @person.date_of_death %></p>
-
-<p>
-  <%= link_to "Edit", edit_person_path(@person) %> |
-  <%= link_to "Back to People", people_path %>
-</p>
+<div class="details-card">
+  <h2>Court Case Participations</h2>
+  <% if @person.participations.any? %>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Case ID</th>
+          <th>Role</th>
+          <th>Date</th>
+          <th>Court</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @person.participations.includes(:court_case).each do |participation| %>
+          <tr>
+            <td><%= participation.court_case.case_id %></td>
+            <td><%= participation.participant_type.titleize %></td>
+            <td><%= participation.court_case.case_created_date.strftime("%Y-%m-%d") %></td>
+            <td><%= participation.court_case.court.name %></td>
+            <td><%= link_to "View Case", participation.court_case, class: "btn-small" %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <p class="empty-state">No court case participations found.</p>
+  <% end %>
+</div>

@@ -1,0 +1,31 @@
+<div class="page-header">
+  <h1>Case Accusations</h1>
+</div>
+
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Case ID</th>
+      <th>Court</th>
+      <th>Accusation Code</th>
+      <th>Accusation Description</th>
+      <th>Evidence</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% CaseAccusation.includes(:court_case, :accusation).all.each do |case_accusation| %>
+      <tr>
+        <td><%= link_to case_accusation.case_id, case_accusation.court_case %></td>
+        <td><%= case_accusation.court_case.court.name %></td>
+        <td><%= case_accusation.accusation_code %></td>
+        <td><%= truncate(case_accusation.accusation.description, length: 80) %></td>
+        <td><%= truncate(case_accusation.evidence, length: 50) %></td>
+        <td class="actions">
+          <%= link_to "View Case", case_accusation.court_case, class: "btn-small" %>
+          <%= link_to "View Accusation", accusation_path(case_accusation.accusation_code), class: "btn-small" %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

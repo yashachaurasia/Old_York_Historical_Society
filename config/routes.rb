@@ -1,32 +1,66 @@
 Rails.application.routes.draw do
-  # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
-
-  # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
-  # Can be used by load balancers and uptime monitors to verify that the app is live.
-  get "up" => "rails/health#show", as: :rails_health_check
-
-  # Render dynamic PWA files from app/views/pwa/*
-  get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
-  get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
-
-  # Defines the root path route ("/")
-  # root "posts#index"
-  # Core resources (backed by your existing MySQL schema)
+  # Devise authentication
+  devise_for :users
+  
+  # Root route
+  root 'home#index'
+  
+  # Admin dashboard
+  namespace :admin do
+    get 'dashboard', to: 'dashboard#index'
+  end
+  
+  # Main resources with full CRUD
   resources :people
   resources :courts
-  resources :court_cases
+  resources :court_cases, path: 'cases'
+  resources :judgements
   resources :accusations
   resources :citations
   resources :punishments
   resources :verdicts
-  resources :judgements
-
-  # Join / bridge tables
-  resources :case_accusations, only: [:index, :create]
-  resources :case_citations,   only: [:index, :create]
-  resources :participations,   only: [:index, :create]
-  resources :relationships,    only: [:index, :create]
-
-  # Root page – you can change this to :people or anything else later
-  root "court_cases#index"
+  
+  # Association tables with composite keys
+  # Participations
+  resources :participations, only: [:index, :new, :create] do
+    collection do
+      get ':case_id/:person_id', to: 'participations#show', as: 'show'
+      get ':case_id/:person_id/edit', to: 'participations#edit', as: 'edit'
+      patch ':case_id/:person_id', to: 'participations#update', as: 'update'
+      delete ':case_id/:person_id', to: 'participations#destroy', as: 'destroy'
+    end
+  end
+  
+  # Relationships
+  resources :relationships, only: [:index, :new, :create] do
+    collection do
+      get ':related_id/:related_to', to: 'relationships#show', as: 'show'
+      get ':related_id/:related_to/edit', to: 'relationships#edit', as: 'edit'
+      patch ':related_id/:related_to', to: 'relationships#update', as: 'update'
+      delete ':related_id/:related_to', to: 'relationships#destroy', as: 'destroy'
+    end
+  end
+  
+  # Case Accusations
+  resources :case_accusations, only: [:index, :new, :create] do
+    collection do
+      get ':case_id/:accusation_code', to: 'case_accusations#show', as: 'show'
+      get ':case_id/:accusation_code/edit', to: 'case_accusations#edit', as: 'edit'
+      patch ':case_id/:accusation_code', to: 'case_accusations#update', as: 'update'
+      delete ':case_id/:accusation_code', to: 'case_accusations#destroy', as: 'destroy'
+    end
+  end
+  
+  # Case Citations
+  resources :case_citations, only: [:index, :new, :create] do
+    collection do
+      get ':case_id/:citation_code', to: 'case_citations#show', as: 'show'
+      get ':case_id/:citation_code/edit', to: 'case_citations#edit', as: 'edit'
+      patch ':case_id/:citation_code', to: 'case_citations#update', as: 'update'
+      delete ':case_id/:citation_code', to: 'case_citations#destroy', as: 'destroy'
+    end
+  end
+  
+  # Health check endpoint
+  get '/health', to: proc { [200, {}, ['OK']] }
 end

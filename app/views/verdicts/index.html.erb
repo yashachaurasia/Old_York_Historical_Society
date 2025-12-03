@@ -1,0 +1,37 @@
+<div class="page-header">
+  <h1>Verdicts</h1>
+  <% if policy(Verdict).new? %>
+    <%= link_to "New Verdict", new_verdict_path, class: "btn btn-primary" %>
+  <% end %>
+</div>
+
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Code</th>
+      <th>Name</th>
+      <th>Category</th>
+      <th>Used in Judgements</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @verdicts.each do |verdict| %>
+      <tr>
+        <td><%= verdict.verdict_code %></td>
+        <td><%= verdict.name %></td>
+        <td><%= verdict.category %></td>
+        <td><%= verdict.judgements.count %></td>
+        <td class="actions">
+          <%= link_to "View", verdict, class: "btn-small" %>
+          <% if policy(verdict).edit? %>
+            <%= link_to "Edit", edit_verdict_path(verdict), class: "btn-small btn-secondary" %>
+          <% end %>
+          <% if policy(verdict).destroy? %>
+            <%= link_to "Delete", verdict, data: { turbo_method: :delete, turbo_confirm: "Delete?" }, class: "btn-small btn-danger" %>
+          <% end %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

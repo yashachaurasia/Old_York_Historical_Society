@@ -1,0 +1,27 @@
+<%= form_with(model: citation, class: "form") do |form| %>
+  <% if citation.errors.any? %>
+    <div class="error-messages">
+      <h2><%= pluralize(citation.errors.count, "error") %> prohibited this citation from being saved:</h2>
+      <ul>
+        <% citation.errors.each do |error| %>
+          <li><%= error.full_message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="form-group">
+    <%= form.label :citation_code %>
+    <%= form.text_field :citation_code, required: true, class: "form-control" %>
+  </div>
+
+  <div class="form-group">
+    <%= form.label :description %>
+    <%= form.text_area :description, rows: 5, class: "form-control" %>
+  </div>
+
+  <div class="form-actions">
+    <%= form.submit class: "btn btn-primary" %>
+    <%= link_to "Cancel", citation.persisted? ? citation : citations_path, class: "btn btn-secondary" %>
+  </div>
+<% end %>

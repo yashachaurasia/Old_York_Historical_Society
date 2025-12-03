@@ -1,0 +1,77 @@
+<%= form_with(model: court, class: "form") do |form| %>
+  <% if court.errors.any? %>
+    <div class="error-messages">
+      <h2><%= pluralize(court.errors.count, "error") %> prohibited this court from being saved:</h2>
+      <ul>
+        <% court.errors.each do |error| %>
+          <li><%= error.full_message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="form-group">
+    <%= form.label :name %>
+    <%= form.text_field :name, required: true, class: "form-control" %>
+  </div>
+
+  <div class="form-row">
+    <div class="form-group">
+      <%= form.label :city %>
+      <%= form.text_field :city, required: true, class: "form-control" %>
+    </div>
+
+    <div class="form-group">
+      <%= form.label :county %>
+      <%= form.text_field :county, class: "form-control" %>
+    </div>
+
+    <div class="form-group">
+      <%= form.label :state, "State (2-letter)" %>
+      <%= form.text_field :state, maxlength: 2, required: true, class: "form-control" %>
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <%= form.submit class: "btn btn-primary" %>
+    <%= link_to "Cancel", court.persisted? ? court : courts_path, class: "btn btn-secondary" %>
+  </div>
+<% end %><%= form_with(model: court, class: "form") do |form| %>
+  <% if court.errors.any? %>
+    <div class="error-messages">
+      <h2><%= pluralize(court.errors.count, "error") %> prohibited this court from being saved:</h2>
+      <ul>
+        <% court.errors.each do |error| %>
+          <li><%= error.full_message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="form-group">
+    <%= form.label :name %>
+    <%= form.text_field :name, required: true, class: "form-control" %>
+  </div>
+
+  <div class="form-row">
+    <div class="form-group">
+      <%= form.label :city %>
+      <%= form.text_field :city, required: true, class: "form-control" %>
+    </div>
+
+    <div class="form-group">
+      <%= form.label :county %>
+      <%= form.text_field :county, class: "form-control" %>
+    </div>
+
+    <div class="form-group">
+      <%= form.label :state, "State (2-letter)" %>
+      <%= form.text_field :state, maxlength: 2, required: true, class: "form-control" %>
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <%= form.submit class: "btn btn-primary" %>
+    <%= link_to "Cancel", court.persisted? ? court : courts_path, class: "btn btn-secondary" %>
+  </div>
+<% end %>

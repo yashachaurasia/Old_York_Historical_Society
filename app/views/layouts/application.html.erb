@@ -1,23 +1,56 @@
 <!DOCTYPE html>
 <html>
   <head>
-    <title><%= content_for(:title) || "Oyhs Court Records" %></title>
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>Old York Court Records</title>
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
-
-    <%= yield :head %>
-
-    <link rel="manifest" href="/manifest.json">
-    <link rel="icon" href="/icon.png" type="image/png">
-    <link rel="icon" href="/icon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="/icon.png">
     <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
   </head>
 
   <body>
-    <%= yield %>
+    <nav class="navbar">
+      <div class="nav-brand">
+        <%= link_to "Old York Court Records", root_path %>
+      </div>
+      
+      <div class="nav-links">
+        <% if user_signed_in? %>
+          <%= link_to "People", people_path %>
+          <%= link_to "Courts", courts_path %>
+          <%= link_to "Cases", court_cases_path %>
+          <%= link_to "Accusations", accusations_path %>
+          <%= link_to "Citations", citations_path %>
+          <%= link_to "Verdicts", verdicts_path %>
+          <%= link_to "Punishments", punishments_path %>
+          
+          <% if current_user.admin? %>
+            <span class="admin-badge">ADMIN</span>
+            <%= link_to "Dashboard", admin_dashboard_path %>
+          <% end %>
+          
+          <div class="user-menu">
+            <span>Welcome, <%= current_user.name %></span>
+            <%= link_to "Edit Profile", edit_user_registration_path %>
+            <%= link_to "Sign Out", destroy_user_session_path, data: { turbo_method: :delete } %>
+          </div>
+        <% else %>
+          <%= link_to "Sign In", new_user_session_path %>
+          <%= link_to "Sign Up", new_user_registration_path %>
+        <% end %>
+      </div>
+    </nav>
+
+    <div class="container">
+      <% if notice %>
+        <div class="alert alert-notice"><%= notice %></div>
+      <% end %>
+      
+      <% if alert %>
+        <div class="alert alert-alert"><%= alert %></div>
+      <% end %>
+
+      <%= yield %>
+    </div>
   </body>
 </html>

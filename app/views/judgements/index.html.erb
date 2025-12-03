@@ -1,0 +1,43 @@
+<div class="page-header">
+  <h1>Judgements</h1>
+  <% if policy(Judgement).new? %>
+    <%= link_to "New Judgement", new_judgement_path, class: "btn btn-primary" %>
+  <% end %>
+</div>
+
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Case ID</th>
+      <th>Verdict By</th>
+      <th>Date</th>
+      <th>Verdict</th>
+      <th>Punishment</th>
+      <th>Fine</th>
+      <th>Final</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @judgements.each do |judgement| %>
+      <tr>
+        <td><%= link_to judgement.case_id, judgement.court_case %></td>
+        <td><%= judgement.verdict_by %></td>
+        <td><%= judgement.judgement_date&.strftime("%Y-%m-%d") || "-" %></td>
+        <td><%= judgement.verdict.name %></td>
+        <td><%= judgement.punishment.punishment_code %></td>
+        <td><%= number_to_currency(judgement.fine_amount) %></td>
+        <td><%= judgement.is_final ? "✓" : "✗" %></td>
+        <td class="actions">
+          <%= link_to "View", judgement, class: "btn-small" %>
+          <% if policy(judgement).edit? %>
+            <%= link_to "Edit", edit_judgement_path(judgement), class: "btn-small btn-secondary" %>
+          <% end %>
+          <% if policy(judgement).destroy? %>
+            <%= link_to "Delete", judgement, data: { turbo_method: :delete, turbo_confirm: "Delete?" }, class: "btn-small btn-danger" %>
+          <% end %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

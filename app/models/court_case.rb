@@ -1,4 +1,4 @@
-class CourtCase < ApplicationRecord
+class CourtCase < OyhsRecord
   self.table_name  = "courtCase"
   self.primary_key = "case_id"
 
@@ -31,4 +31,13 @@ class CourtCase < ApplicationRecord
   has_many :people,
            through: :participations,
            source: :person
+
+  # Basic validations
+  validates :court_id, presence: true
+  
+  # SQL triggers handle:
+  # - case_created_date not in future (trg_validate_case_dates)
+  # - case_updated_date >= case_created_date (CHECK constraint)
+  # - Auto-updating case_updated_date on UPDATE (trg_case_update_timestamp)
+  # - court_fees >= 0 (CHECK constraint)
 end

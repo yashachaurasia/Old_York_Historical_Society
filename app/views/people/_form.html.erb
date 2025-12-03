@@ -1,96 +1,116 @@
-<%= form_with(model: @person, local: true) do |f| %>
-  <% if @person.errors.any? %>
-    <div style="color: red;">
-      <h2><%= pluralize(@person.errors.count, "error") %> prohibited this person from being saved:</h2>
+<%= form_with(model: person, class: "form") do |form| %>
+  <% if person.errors.any? %>
+    <div class="error-messages">
+      <h2><%= pluralize(person.errors.count, "error") %> prohibited this person from being saved:</h2>
       <ul>
-        <% @person.errors.full_messages.each do |msg| %>
-          <li><%= msg %></li>
+        <% person.errors.each do |error| %>
+          <li><%= error.full_message %></li>
         <% end %>
       </ul>
     </div>
   <% end %>
 
-  <fieldset>
-    <legend>Basic Info</legend>
-    <div>
-      <%= f.label :first_name %><br>
-      <%= f.text_field :first_name %>
-    </div>
-    <div>
-      <%= f.label :middle_name %><br>
-      <%= f.text_field :middle_name %>
-    </div>
-    <div>
-      <%= f.label :last_name %><br>
-      <%= f.text_field :last_name %>
-    </div>
-    <div>
-      <%= f.label :title %><br>
-      <%= f.text_field :title %>
-    </div>
-    <div>
-      <%= f.label :age %><br>
-      <%= f.number_field :age %>
-    </div>
-    <div>
-      <%= f.label :date_of_birth %><br>
-      <%= f.date_field :date_of_birth %>
-    </div>
-  </fieldset>
+  <div class="form-section">
+    <h3>Name Information</h3>
+    <div class="form-row">
+      <div class="form-group">
+        <%= form.label :title %>
+        <%= form.text_field :title, class: "form-control" %>
+      </div>
 
-  <fieldset>
-    <legend>Address</legend>
-    <div>
-      <%= f.label :street %><br>
-      <%= f.text_field :street %>
-    </div>
-    <div>
-      <%= f.label :unit %><br>
-      <%= f.text_field :unit %>
-    </div>
-    <div>
-      <%= f.label :city %><br>
-      <%= f.text_field :city %>
-    </div>
-    <div>
-      <%= f.label :county %><br>
-      <%= f.text_field :county %>
-    </div>
-    <div>
-      <%= f.label :state %><br>
-      <%= f.text_field :state %>
-    </div>
-    <div>
-      <%= f.label :zip %><br>
-      <%= f.text_field :zip %>
-    </div>
-    <div>
-      <%= f.label :po_box %><br>
-      <%= f.text_field :po_box %>
-    </div>
-  </fieldset>
+      <div class="form-group">
+        <%= form.label :first_name %>
+        <%= form.text_field :first_name, required: true, class: "form-control" %>
+      </div>
 
-  <fieldset>
-    <legend>Other</legend>
-    <div>
-      <%= f.label :occupation %><br>
-      <%= f.text_field :occupation %>
+      <div class="form-group">
+        <%= form.label :middle_name %>
+        <%= form.text_field :middle_name, class: "form-control" %>
+      </div>
     </div>
-    <div>
-      <%= f.label :marital_status %><br>
-      <%= f.text_field :marital_status %>
-    </div>
-    <div>
-      <%= f.label :deceased %><br>
-      <%= f.check_box :deceased %>
-    </div>
-    <div>
-      <%= f.label :date_of_death %><br>
-      <%= f.date_field :date_of_death %>
-    </div>
-  </fieldset>
 
-  <div>
-    <%= f.submit %>
+    <div class="form-row">
+      <div class="form-group">
+        <%= form.label :last_name %>
+        <%= form.text_field :last_name, required: true, class: "form-control" %>
+      </div>
+
+      <div class="form-group">
+        <%= form.label :suffix %>
+        <%= form.text_field :suffix, class: "form-control" %>
+      </div>
+
+      <div class="form-group">
+        <%= form.label :alias %>
+        <%= form.text_field :alias, class: "form-control" %>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <h3>Birth & Death Information</h3>
+    <div class="form-row">
+      <div class="form-group">
+        <%= form.label :age %>
+        <%= form.number_field :age, min: 0, max: 150, class: "form-control" %>
+      </div>
+
+      <div class="form-group">
+        <%= form.label :date_of_birth %>
+        <%= form.date_field :date_of_birth, class: "form-control" %>
+      </div>
+
+      <div class="form-group">
+        <%= form.label :deceased %>
+        <%= form.check_box :deceased, class: "form-checkbox" %>
+      </div>
+
+      <div class="form-group">
+        <%= form.label :date_of_death %>
+        <%= form.date_field :date_of_death, class: "form-control" %>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <h3>Address Information</h3>
+    <div class="form-row">
+      <div class="form-group">
+        <%= form.label :street %>
+        <%= form.text_field :street, class: "form-control" %>
+      </div>
+
+      <div class="form-group">
+        <%= form.label :unit %>
+        <%= form.text_field :unit, class: "form-control" %>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <%= form.label :city %>
+        <%= form.text_field :city, class: "form-control" %>
+      </div>
+
+      <div class="form-group">
+        <%= form.label :county %>
+        <%= form.text_field :county, class: "form-control" %>
+      </div>
+
+      <div class="form-group">
+        <%= form.label :state, "State (2-letter)" %>
+        <%= form.text_field :state, maxlength: 2, class: "form-control" %>
+      </div>
+
+      <div class="form-group">
+        <%= form.label :zip %>
+        <%= form.text_field :zip, class: "form-control" %>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <%= form.submit class: "btn btn-primary" %>
+    <%= link_to "Cancel", person.persisted? ? person : people_path, class: "btn btn-secondary" %>
   </div>
 <% end %>

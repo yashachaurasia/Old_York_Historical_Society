@@ -1,0 +1,44 @@
+<div class="page-header">
+  <h1>Judgement for Case #<%= @judgement.case_id %></h1>
+  <div class="actions">
+    <% if policy(@judgement).edit? %>
+      <%= link_to "Edit", edit_judgement_path(@judgement), class: "btn btn-secondary" %>
+    <% end %>
+    <% if policy(@judgement).destroy? %>
+      <%= link_to "Delete", @judgement, data: { turbo_method: :delete, turbo_confirm: "Are you sure?" }, class: "btn btn-danger" %>
+    <% end %>
+    <%= link_to "Back to Judgements", judgements_path, class: "btn" %>
+  </div>
+</div>
+
+<div class="details-card">
+  <h2>Judgement Details</h2>
+  <dl class="details-grid">
+    <dt>Case:</dt>
+    <dd><%= link_to "Case ##{@judgement.case_id}", @judgement.court_case %></dd>
+    
+    <dt>Verdict By:</dt>
+    <dd><%= @judgement.verdict_by %></dd>
+    
+    <dt>Judgement Date:</dt>
+    <dd><%= @judgement.judgement_date&.strftime("%B %d, %Y") || "Not set" %></dd>
+    
+    <dt>Verdict:</dt>
+    <dd><%= @judgement.verdict.name %> (<%= @judgement.verdict.category %>)</dd>
+    
+    <dt>Punishment:</dt>
+    <dd><%= @judgement.punishment.description %></dd>
+    
+    <dt>Fine Amount:</dt>
+    <dd><%= number_to_currency(@judgement.fine_amount) %></dd>
+    
+    <dt>Bond Paid:</dt>
+    <dd><%= number_to_currency(@judgement.bond_paid) %></dd>
+    
+    <dt>Paid to Complainant:</dt>
+    <dd><%= number_to_currency(@judgement.paid_to_complainant) %></dd>
+    
+    <dt>Is Final:</dt>
+    <dd><%= @judgement.is_final ? "Yes" : "No" %></dd>
+  </dl>
+</div>

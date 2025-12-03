@@ -1,22 +1,143 @@
-<h1>Court Case <%= @court_case.case_id %></h1>
+<div class="page-header">
+  <h1>Case #<%= @court_case.case_id %></h1>
+  <div class="actions">
+    <% if policy(@court_case).edit? %>
+      <%= link_to "Edit Case", edit_court_case_path(@court_case), class: "btn btn-secondary" %>
+    <% end %>
+    <% if policy(@court_case).destroy? %>
+      <%= link_to "Delete", @court_case, data: { turbo_method: :delete, turbo_confirm: "Are you sure?" }, class: "btn btn-danger" %>
+    <% end %>
+    <%= link_to "Back to Cases", court_cases_path, class: "btn" %>
+  </div>
+</div>
 
-<p><strong>Court:</strong> <%= @court_case.court&.name %></p>
-<p><strong>Created:</strong> <%= @court_case.case_created_sate %></p>
-<p><strong>Updated:</strong> <%= @court_case.case_updated_date %></p>
-<p><strong>Court fees:</strong> <%= @court_case.court_fees %></p>
+<div class="details-card">
+  <h2>Case Information</h2>
+  <dl class="details-grid">
+    <dt>Case ID:</dt>
+    <dd><%= @court_case.case_id %></dd>
+    
+    <dt>Court:</dt>
+    <dd><%= link_to @court_case.court.name, @court_case.court %></dd>
+    
+    <dt>Created Date:</dt>
+    <dd><%= @court_case.case_created_date.strftime("%B %d, %Y") %></dd>
+    
+    <dt>Updated Date:</dt>
+    <dd><%= @court_case.case_updated_date.strftime("%B %d, %Y") %></dd>
+    
+    <dt>Court Fees:</dt>
+    <dd><%= number_to_currency(@court_case.court_fees) %></dd>
+  </dl>
+</div>
 
-<hr>
+<div class="details-card">
+  <h2>Participants</h2>
+  <% if @participations.any? %>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Role</th>
+          <th>Proxy</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @participations.each do |participation| %>
+          <tr>
+            <td><%= link_to "#{participation.person.first_name} #{participation.person.last_name}", participation.person %></td>
+            <td><%= participation.participant_type.titleize %></td>
+            <td><%= participation.proxy ? "Yes" : "No" %></td>
+            <td><%= link_to "View Person", participation.person, class: "btn-small" %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <p class="empty-state">No participants recorded.</p>
+  <% end %>
+</div>
 
-<% if @court_case.judgement %>
-  <h2>Judgement</h2>
-  <p><strong>Verdict by:</strong> <%= @court_case.judgement.verdict_by %></p>
-  <p><strong>Judgement date:</strong> <%= @court_case.judgement.judgement_date %></p>
-  <p><strong>Final?</strong> <%= @court_case.judgement.is_final ? "Yes" : "No" %></p>
-  <p><strong>Verdict:</strong> <%= @court_case.judgement.verdict&.name %></p>
-  <p><strong>Punishment:</strong> <%= @court_case.judgement.punishment&.description %></p>
+<div class="details-card">
+  <h2>Accusations</h2>
+  <% if @accusations.any? %>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @accusations.each do |accusation| %>
+          <tr>
+            <td><%= accusation.accusation_code %></td>
+            <td><%= accusation.description %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <p class="empty-state">No accusations recorded.</p>
+  <% end %>
+</div>
+
+<div class="details-card">
+  <h2>Citations</h2>
+  <% if @citations.any? %>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @citations.each do |citation| %>
+          <tr>
+            <td><%= citation.citation_code %></td>
+            <td><%= citation.description %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <p class="empty-state">No citations recorded.</p>
+  <% end %>
+</div>
+
+<% if @judgement %>
+  <div class="details-card">
+    <h2>Judgement</h2>
+    <dl class="details-grid">
+      <dt>Verdict By:</dt>
+      <dd><%= @judgement.verdict_by %></dd>
+      
+      <dt>Judgement Date:</dt>
+      <dd><%= @judgement.judgement_date&.strftime("%B %d, %Y") || "Not set" %></dd>
+      
+      <dt>Verdict:</dt>
+      <dd><%= @judgement.verdict.name %> (<%= @judgement.verdict.category %>)</dd>
+      
+      <dt>Punishment:</dt>
+      <dd><%= @judgement.punishment.description %></dd>
+      
+      <dt>Fine Amount:</dt>
+      <dd><%= number_to_currency(@judgement.fine_amount) %></dd>
+      
+      <dt>Bond Paid:</dt>
+      <dd><%= number_to_currency(@judgement.bond_paid) %></dd>
+      
+      <dt>Paid to Complainant:</dt>
+      <dd><%= number_to_currency(@judgement.paid_to_complainant) %></dd>
+      
+      <dt>Final:</dt>
+      <dd><%= @judgement.is_final ? "Yes" : "No" %></dd>
+    </dl>
+  </div>
+<% else %>
+  <div class="details-card">
+    <p class="empty-state">No judgement recorded for this case.</p>
+  </div>
 <% end %>
-
-<p>
-  <%= link_to "Edit", edit_court_case_path(@court_case) %> |
-  <%= link_to "Back to Court Cases", court_cases_path %>
-</p>

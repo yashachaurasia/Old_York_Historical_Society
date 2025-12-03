@@ -1,0 +1,31 @@
+<div class="page-header">
+  <h1>Case Citations</h1>
+</div>
+
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Case ID</th>
+      <th>Court</th>
+      <th>Citation Code</th>
+      <th>Citation Description</th>
+      <th>Notes</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% CaseCitation.includes(:court_case, :citation).all.each do |case_citation| %>
+      <tr>
+        <td><%= link_to case_citation.case_id, case_citation.court_case %></td>
+        <td><%= case_citation.court_case.court.name %></td>
+        <td><%= case_citation.citation_code %></td>
+        <td><%= truncate(case_citation.citation.description, length: 80) %></td>
+        <td><%= truncate(case_citation.notes, length: 50) %></td>
+        <td class="actions">
+          <%= link_to "View Case", case_citation.court_case, class: "btn-small" %>
+          <%= link_to "View Citation", citation_path(case_citation.citation_code), class: "btn-small" %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

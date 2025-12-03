@@ -1,0 +1,123 @@
+class StoredProcedureService < ApplicationService
+  
+  # ===================================================================
+  # STORED PROCEDURES
+  # ===================================================================
+  
+  # Call sp_GetCaseDetails - Returns comprehensive case information
+  def self.get_case_details(case_id)
+    sql = "CALL sp_GetCaseDetails(:case_id)"
+    
+    connection = ActiveRecord::Base.connection
+    sanitized_sql = ActiveRecord::Base.sanitize_sql_array([sql, { case_id: case_id }])
+    
+    # Execute and get all result sets
+    results = connection.raw_connection.query(sanitized_sql, as: :hash, symbolize_keys: true)
+    
+    {
+      case_info: results.fetch(:case_id, []).first,
+      participants: results.fetch(:full_name, []),
+      accusations: results.fetch(:accusation_code, []),
+      citations: results.fetch(:citation_code, []),
+      judgement: results.fetch(:verdict_by, []).first
+    }
+  rescue => e
+    Rails.logger.error "Error calling sp_GetCaseDetails: #{e.message}"
+    nil
+  end
+  
+  # Call sp_AddParticipation - Add participant with validation
+  def self.add_participation(case_id, person_id, participant_type, proxy = false)
+    sql = "CALL sp_AddParticipation(:case_id, :person_id, :type, :proxy)"
+    
+    params = {
+      case_id: case_id,
+      person_id: person_id,
+      type: participant_type,
+      proxy: proxy
+    }
+    
+    begin
+      result = execute_query(sql, params)
+      # Check if result contains success message
+      if result.first && result.first['success_message']
+        { success: true, message: result.first['success_message'] }
+      else
+        { success: false, message: 'Unknown error' }
+      end
+    rescue ActiveRecord::StatementInvalid => e
+      { success: false, message: e.message }
+    end
+  end
+  
+  # Call sp_CreateCase - Create case with validation
+  def self.create_case(court_id, court_fees = 0.00)
+    # Note: OUT parameters in MySQL require special handling
+    connection = ActiveRecord::Base.connection
+    
+    sql = <<-SQL
+      SET @new_case_id = NULL;
+      CALL sp_CreateCase(:court_id, :court_fees, @new_case_id);
+      SELECT @new_case_id as case_id;
+    SQL
+    
+    sanitized_sql = ActiveRecord::Base.sanitize_sql_array([
+      sql, 
+      { court_id: court_id, court_fees: court_fees }
+    ])
+    
+    begin
+      # Execute multi-statement query
+      connection.execute(sanitized_sql)
+      result = connection.select_value("SELECT @new_case_id")
+      { success: true, case_id: result }
+    rescue ActiveRecord::StatementInvalid => e
+      { success: false, message: e.message }
+    end
+  end
+  
+  # Call sp_GetPersonHistory - Get complete case history
+  def self.get_person_history(person_id)
+    sql = "CALL sp_GetPersonHistory(:person_id)"
+    
+    begin
+      execute_query(sql, { person_id: person_id })
+    rescue ActiveRecord::StatementInvalid => e
+      Rails.logger.error "Error calling sp_GetPersonHistory: #{e.message}"
+      []
+    end
+  end
+  
+  # ===================================================================
+  # STORED FUNCTIONS
+  # ===================================================================
+  
+  # Call fn_GetPersonCaseCount - Count cases by role
+  def self.get_person_case_count(person_id, role = nil)
+    if role.present?
+      sql = "SELECT fn_GetPersonCaseCount(:person_id, :role) as case_count"
+      result = execute_query(sql, { person_id: person_id, role: role })
+    else
+      sql = "SELECT fn_GetPersonCaseCount(:person_id, NULL) as case_count"
+      result = execute_query(sql, { person_id: person_id })
+    end
+    
+    result.first['case_count'].to_i
+  end
+  
+  # Call fn_CalculateTotalCourtFees - Calculate total fees
+  def self.calculate_total_court_fees(person_id)
+    sql = "SELECT fn_CalculateTotalCourtFees(:person_id) as total_fees"
+    result = execute_query(sql, { person_id: person_id })
+    result.first['total_fees'].to_f
+  end
+  
+  # Call fn_GetPersonAge - Calculate age from DOB
+  def self.get_person_age(date_of_birth)
+    return nil unless date_of_birth.present?
+    
+    sql = "SELECT fn_GetPersonAge(:dob) as age"
+    result = execute_query(sql, { dob: date_of_birth })
+    result.first['age']&.to_i
+  end
+end

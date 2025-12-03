@@ -1,0 +1,39 @@
+<div class="page-header">
+  <h1>Courts</h1>
+  <% if policy(Court).new? %>
+    <%= link_to "New Court", new_court_path, class: "btn btn-primary" %>
+  <% end %>
+</div>
+
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>City</th>
+      <th>County</th>
+      <th>State</th>
+      <th>Cases</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @courts.each do |court| %>
+      <tr>
+        <td><%= court.name %></td>
+        <td><%= court.city %></td>
+        <td><%= court.county %></td>
+        <td><%= court.state %></td>
+        <td><%= court.court_cases.count %></td>
+        <td class="actions">
+          <%= link_to "View", court, class: "btn-small" %>
+          <% if policy(court).edit? %>
+            <%= link_to "Edit", edit_court_path(court), class: "btn-small btn-secondary" %>
+          <% end %>
+          <% if policy(court).destroy? %>
+            <%= link_to "Delete", court, data: { turbo_method: :delete, turbo_confirm: "Delete this court?" }, class: "btn-small btn-danger" %>
+          <% end %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

@@ -1,4 +1,4 @@
-class Citation < ApplicationRecord
+class Citation < OyhsRecord
   self.table_name  = "citation"
   self.primary_key = "citation_code"
 
@@ -11,4 +11,7 @@ class Citation < ApplicationRecord
   has_many :court_cases,
            through: :case_citations,
            source: :court_case
+  
+  # SQL handles:
+  # - description length >= 2 (CHECK constraint)
 end

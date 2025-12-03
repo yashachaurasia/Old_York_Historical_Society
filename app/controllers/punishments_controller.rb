@@ -1,45 +1,74 @@
 class PunishmentsController < ApplicationController
-  protect_from_forgery with: :null_session
-  before_action :set_punishment, only: [:show, :update, :destroy]
+  before_action :set_punishment, only: [:show, :edit, :update, :destroy]
 
   def index
-    punishments = Punishment.order(:punishment_code)
-    render json: punishments
+    authorize Punishment
+    @punishments = PunishmentService.find_all
   end
 
   def show
-    render json: @punishment
+    authorize Punishment
+    @judgements = PunishmentService.get_judgements(@punishment['punishment_code'])
+  end
+
+  def new
+    authorize Punishment
+    @punishment = {}
   end
 
   def create
-    punishment = Punishment.new(punishment_params)
-    if punishment.save
-      render json: punishment, status: :created
-    else
-      render json: { errors: punishment.errors.full_messages }, status: :unprocessable_entity
+    authorize Punishment
+    
+    begin
+      PunishmentService.create(punishment_params)
+      redirect_to punishment_path(punishment_params[:punishment_code]), 
+                  notice: 'Punishment was successfully created.'
+    rescue => e
+      flash.now[:alert] = "Error creating punishment: #{e.message}"
+      render :new, status: :unprocessable_entity
     end
   end
 
+  def edit
+    authorize Punishment
+  end
+
   def update
-    if @punishment.update(punishment_params)
-      render json: @punishment
-    else
-      render json: { errors: @punishment.errors.full_messages }, status: :unprocessable_entity
+    authorize Punishment
+    
+    begin
+      PunishmentService.update(@punishment['punishment_code'], punishment_params)
+      redirect_to punishment_path(@punishment['punishment_code']), 
+                  notice: 'Punishment was successfully updated.'
+    rescue => e
+      flash.now[:alert] = "Error updating punishment: #{e.message}"
+      render :edit, status: :unprocessable_entity
     end
   end
 
   def destroy
-    @punishment.destroy
-    head :no_content
+    authorize Punishment
+    
+    begin
+      PunishmentService.delete(@punishment['punishment_code'])
+      redirect_to punishments_url, notice: 'Punishment was successfully deleted.'
+    rescue => e
+      redirect_to punishments_url, alert: "Error deleting punishment: #{e.message}"
+    end
   end
 
   private
 
   def set_punishment
-    @punishment = Punishment.find(params[:id])
+    @punishment = PunishmentService.find_by_code(params[:id])
+    unless @punishment
+      redirect_to punishments_path, alert: 'Punishment not found'
+    end
   end
 
   def punishment_params
-    params.require(:punishment).permit(:punishment_code, :description, :fine_amount)
+    params.require(:punishment).permit(
+      :punishment_code, :description, :fine_amount
+    ).to_h.symbolize_keys
   end
 end

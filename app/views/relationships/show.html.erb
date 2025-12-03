@@ -1,0 +1,28 @@
+<div class="page-header">
+  <h1>Relationship Details</h1>
+  <div class="actions">
+    <% if policy(@relationship).edit? %>
+      <%= link_to "Edit", edit_relationship_path(related_id: @relationship.related_id, related_to: @relationship.related_to), class: "btn btn-secondary" %>
+    <% end %>
+    <% if policy(@relationship).destroy? %>
+      <%= link_to "Delete", relationship_path(related_id: @relationship.related_id, related_to: @relationship.related_to), 
+          data: { turbo_method: :delete, turbo_confirm: "Are you sure?" }, 
+          class: "btn btn-danger" %>
+    <% end %>
+    <%= link_to "Back to Relationships", relationships_path, class: "btn" %>
+  </div>
+</div>
+
+<div class="details-card">
+  <h2>Relationship Information</h2>
+  <dl class="details-grid">
+    <dt>Person 1:</dt>
+    <dd><%= link_to "#{@relationship.person.first_name} #{@relationship.person.last_name}", @relationship.person %></dd>
+    
+    <dt>Relationship Type:</dt>
+    <dd><%= @relationship.relation.titleize %></dd>
+    
+    <dt>Person 2:</dt>
+    <dd><%= link_to "#{@relationship.related_person.first_name} #{@relationship.related_person.last_name}", @relationship.related_person %></dd>
+  </dl>
+</div>

@@ -1,0 +1,68 @@
+<%= form_with(model: judgement, class: "form") do |form| %>
+  <% if judgement.errors.any? %>
+    <div class="error-messages">
+      <h2><%= pluralize(judgement.errors.count, "error") %> prohibited this judgement from being saved:</h2>
+      <ul>
+        <% judgement.errors.each do |error| %>
+          <li><%= error.full_message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="form-group">
+    <%= form.label :case_id, "Case" %>
+    <%= form.collection_select :case_id, @court_cases, :case_id, :case_id, { prompt: "Select a case" }, { required: true, class: "form-control" } %>
+  </div>
+
+  <div class="form-row">
+    <div class="form-group">
+      <%= form.label :verdict_by %>
+      <%= form.text_field :verdict_by, required: true, class: "form-control" %>
+    </div>
+
+    <div class="form-group">
+      <%= form.label :judgement_date %>
+      <%= form.date_field :judgement_date, class: "form-control" %>
+    </div>
+  </div>
+
+  <div class="form-row">
+    <div class="form-group">
+      <%= form.label :verdict_code, "Verdict" %>
+      <%= form.collection_select :verdict_code, @verdicts, :verdict_code, :name, { prompt: "Select a verdict" }, { required: true, class: "form-control" } %>
+    </div>
+
+    <div class="form-group">
+      <%= form.label :punishment_code, "Punishment" %>
+      <%= form.collection_select :punishment_code, @punishments, :punishment_code, :punishment_code, { prompt: "Select a punishment" }, { required: true, class: "form-control" } %>
+    </div>
+  </div>
+
+  <div class="form-row">
+    <div class="form-group">
+      <%= form.label :fine_amount %>
+      <%= form.number_field :fine_amount, step: 0.01, min: 0, class: "form-control" %>
+    </div>
+
+    <div class="form-group">
+      <%= form.label :bond_paid %>
+      <%= form.number_field :bond_paid, step: 0.01, min: 0, class: "form-control" %>
+    </div>
+
+    <div class="form-group">
+      <%= form.label :paid_to_complainant %>
+      <%= form.number_field :paid_to_complainant, step: 0.01, min: 0, class: "form-control" %>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <%= form.label :is_final, "Is Final Judgement" %>
+    <%= form.check_box :is_final, class: "form-checkbox" %>
+  </div>
+
+  <div class="form-actions">
+    <%= form.submit class: "btn btn-primary" %>
+    <%= link_to "Cancel", judgement.persisted? ? judgement : judgements_path, class: "btn btn-secondary" %>
+  </div>
+<% end %>

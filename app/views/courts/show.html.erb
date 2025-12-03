@@ -1,0 +1,57 @@
+<div class="page-header">
+  <h1><%= @court.name %></h1>
+  <div class="actions">
+    <% if policy(@court).edit? %>
+      <%= link_to "Edit", edit_court_path(@court), class: "btn btn-secondary" %>
+    <% end %>
+    <% if policy(@court).destroy? %>
+      <%= link_to "Delete", @court, data: { turbo_method: :delete, turbo_confirm: "Are you sure?" }, class: "btn btn-danger" %>
+    <% end %>
+    <%= link_to "Back to Courts", courts_path, class: "btn" %>
+  </div>
+</div>
+
+<div class="details-card">
+  <h2>Court Information</h2>
+  <dl class="details-grid">
+    <dt>Name:</dt>
+    <dd><%= @court.name %></dd>
+    
+    <dt>City:</dt>
+    <dd><%= @court.city %></dd>
+    
+    <dt>County:</dt>
+    <dd><%= @court.county %></dd>
+    
+    <dt>State:</dt>
+    <dd><%= @court.state %></dd>
+  </dl>
+</div>
+
+<div class="details-card">
+  <h2>Cases (<%= @court_cases.count %>)</h2>
+  <% if @court_cases.any? %>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Case ID</th>
+          <th>Created Date</th>
+          <th>Court Fees</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @court_cases.each do |court_case| %>
+          <tr>
+            <td><%= court_case.case_id %></td>
+            <td><%= court_case.case_created_date.strftime("%Y-%m-%d") %></td>
+            <td><%= number_to_currency(court_case.court_fees) %></td>
+            <td><%= link_to "View", court_case, class: "btn-small" %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <p class="empty-state">No cases found for this court.</p>
+  <% end %>
+</div>

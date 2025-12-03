@@ -1,0 +1,35 @@
+<div class="page-header">
+  <h1>Citations</h1>
+  <% if policy(Citation).new? %>
+    <%= link_to "New Citation", new_citation_path, class: "btn btn-primary" %>
+  <% end %>
+</div>
+
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Code</th>
+      <th>Description</th>
+      <th>Cases</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @citations.each do |citation| %>
+      <tr>
+        <td><%= citation.citation_code %></td>
+        <td><%= truncate(citation.description, length: 100) %></td>
+        <td><%= citation.case_citations.count %></td>
+        <td class="actions">
+          <%= link_to "View", citation, class: "btn-small" %>
+          <% if policy(citation).edit? %>
+            <%= link_to "Edit", edit_citation_path(citation), class: "btn-small btn-secondary" %>
+          <% end %>
+          <% if policy(citation).destroy? %>
+            <%= link_to "Delete", citation, data: { turbo_method: :delete, turbo_confirm: "Delete?" }, class: "btn-small btn-danger" %>
+          <% end %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

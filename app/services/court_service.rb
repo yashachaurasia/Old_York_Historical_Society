@@ -33,13 +33,28 @@ class CourtService < ApplicationService
     sql += " GROUP BY c.court_id, c.name, c.city, c.state, c.county, c.court_code, c.active"
     sql += " ORDER BY c.active DESC, c.state, c.city, c.name"
 
-    execute_query(sql, params)
+    results = execute_query(sql, params)
+    
+    # Convert MySQL TINYINT to Ruby boolean for all results
+    results.each do |court|
+      court['active'] = court['active'] == 1 || court['active'] == true
+    end
+    
+    results
   end
 
   def self.find_by_id(court_id)
     sql = "SELECT * FROM court WHERE court_id = :court_id LIMIT 1"
     result = execute_query(sql, { court_id: court_id })
-    result.first
+    court = result.first
+    
+    # Convert MySQL TINYINT to Ruby boolean
+    if court
+      court['active'] = court['active'] == 1 || court['active'] == true
+    end
+    
+    court
+
   end
 
   def self.create(attributes)

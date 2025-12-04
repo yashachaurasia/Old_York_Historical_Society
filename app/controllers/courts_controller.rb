@@ -1,5 +1,5 @@
 class CourtsController < ApplicationController
-  before_action :set_court, only: [:show, :edit, :update, :destroy]
+  before_action :set_court, only: [:show, :edit, :update, :destroy, :toggle_active]
 
   def index
     authorize Court
@@ -59,6 +59,23 @@ class CourtsController < ApplicationController
       redirect_to courts_url, notice: 'Court was successfully deleted.'
     rescue => e
       redirect_to courts_url, alert: "Error deleting court: #{e.message}"
+    end
+  end
+  
+  # NEW: Toggle active status
+  def toggle_active
+    authorize Court
+    
+    begin
+      if @court['active']
+        CourtService.deactivate(@court['court_id'])
+        redirect_to court_path(@court['court_id']), notice: 'Court has been deactivated.'
+      else
+        CourtService.activate(@court['court_id'])
+        redirect_to court_path(@court['court_id']), notice: 'Court has been reactivated.'
+      end
+    rescue => e
+      redirect_to court_path(@court['court_id']), alert: "Error: #{e.message}"
     end
   end
 

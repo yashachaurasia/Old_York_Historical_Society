@@ -75,20 +75,26 @@
         <td><%= court['county'] %></td>
         <td><%= court['state'] %></td>
         <td><%= court['case_count'] %></td>
-        <td class="actions">
-          <%= link_to "View", court_path(court['court_id']), class: "btn-small" %>
-          <% if policy(Court).edit? %>
-            <%= link_to "Edit", edit_court_path(court['court_id']), class: "btn-small btn-secondary" %>
-            <%= link_to court['active'] ? "Deactivate" : "Activate", 
-                toggle_active_court_path(court['court_id']), 
-                data: { turbo_method: :patch, turbo_confirm: "Change court status?" },
-                class: "btn-small #{court['active'] ? 'btn-warning' : 'btn-success'}" %>
-          <% end %>
-          <% if policy(Court).destroy? %>
-            <%= link_to "Delete", court_path(court['court_id']), 
-                data: { turbo_method: :delete, turbo_confirm: "Delete this court permanently?" }, 
-                class: "btn-small btn-danger" %>
-          <% end %>
+        <td>
+          <div class="button-toolbar">
+              <%= link_to "View", court_path(court['court_id']), class: "btn-small" %>
+              <% if policy(Court).edit? %>
+                <%= link_to "Edit", edit_court_path(court['court_id']), class: "btn-small btn-secondary" %>
+                <%= button_to court['active'] ? "Deactivate" : "Activate", 
+                    toggle_active_court_path(court['court_id']), 
+                    method: :patch,
+                    data: { turbo_confirm: "Change court status?" },
+                    form: { style: "display: inline-block; margin: 0;" },
+                    class: "btn-small #{court['active'] ? 'btn-warning' : 'btn-success'}" %>
+              <% end %>
+              <% if policy(Court).destroy? %>
+                <%= button_to "Delete", court_path(court['court_id']), 
+                    method: :delete,
+                    data: { turbo_confirm: "Delete this court permanently?" },
+                    form: { style: "display: inline-block; margin: 0;" },
+                    class: "btn-small btn-danger" %>
+              <% end %>
+            </div>
         </td>
       </tr>
     <% end %>

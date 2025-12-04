@@ -1,27 +1,31 @@
 <div class="page-header">
   <h1>
-    <%= @court['name'] %>
-    <% if @court['active'] %>
+    <%= @court['name'] %> - 
+    (<% if @court['active'] %>
       <span class="badge badge-success">Active</span>
     <% else %>
       <span class="badge badge-secondary">Inactive</span>
-    <% end %>
+    <% end %>)
   </h1>
-  <div class="actions">
-    <% if policy(Court).edit? %>
-      <%= link_to "Edit", edit_court_path(@court['court_id']), class: "btn btn-secondary" %>
-      <%= link_to @court['active'] ? "Deactivate Court" : "Activate Court", 
-          toggle_active_court_path(@court['court_id']), 
-          data: { turbo_method: :patch, turbo_confirm: "Are you sure you want to change the court status?" },
-          class: "btn #{@court['active'] ? 'btn-warning' : 'btn-success'}" %>
-    <% end %>
-    <% if policy(Court).destroy? %>
-      <%= link_to "Delete", court_path(@court['court_id']), 
-          data: { turbo_method: :delete, turbo_confirm: "Are you sure? This will permanently delete the court." }, 
-          class: "btn btn-danger" %>
-    <% end %>
-    <%= link_to "Back to Courts", courts_path, class: "btn" %>
-  </div>
+</div>
+
+<!-- Buttons in their own section -->
+<div class="button-toolbar">
+  <% if policy(Court).edit? %>
+    <%= link_to "Edit", edit_court_path(@court['court_id']), class: "btn btn-secondary" %>
+    <%= button_to @court['active'] ? "Deactivate Court" : "Activate Court", 
+        toggle_active_court_path(@court['court_id']), 
+        method: :patch,
+        data: { turbo_confirm: "Are you sure you want to change the court status?" },
+        class: "btn #{@court['active'] ? 'btn-warning' : 'btn-success'}" %>
+  <% end %>
+  <% if policy(Court).destroy? %>
+    <%= button_to "Delete", court_path(@court['court_id']), 
+        method: :delete,
+        data: { turbo_confirm: "Are you sure? This will permanently delete the court." }, 
+        class: "btn btn-danger" %>
+  <% end %>
+  <%= link_to "Back to Courts", courts_path, class: "btn" %>
 </div>
 
 <div class="details-card">

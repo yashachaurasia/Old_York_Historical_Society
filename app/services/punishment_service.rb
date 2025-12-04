@@ -25,7 +25,15 @@ class PunishmentService < ApplicationService
     sql += " GROUP BY p.punishment_code, p.description, p.active"
     sql += " ORDER BY p.active DESC, p.punishment_code"
 
-    execute_query(sql, params)
+    results = execute_query(sql, params)
+
+    # Convert MySQL TINYINT to Ruby boolean for all results
+    results.each do |punishment|
+      punishment['active'] = punishment['active'] == 1 || punishment['active'] == true
+    end
+    
+    results
+
   end
 
   def self.find_by_code(punishment_code)
@@ -40,7 +48,15 @@ class PunishmentService < ApplicationService
     SQL
     
     result = execute_query(sql, { code: punishment_code })
-    result.first
+    punishment = result.first
+
+    # Convert MySQL TINYINT to Ruby boolean
+    if punishment
+      punishment['active'] = punishment['active'] == 1 || punishment['active'] == true
+    end
+
+    punishment
+
   end
 
   def self.create(attributes)

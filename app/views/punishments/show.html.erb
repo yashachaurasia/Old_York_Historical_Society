@@ -1,27 +1,31 @@
 <div class="page-header">
   <h1>
-    <%= @punishment['punishment_code'] %>
+    <%= @punishment['punishment_code'] %> -
     <% if @punishment['active'] %>
       <span class="badge badge-success">Active</span>
     <% else %>
       <span class="badge badge-secondary">Inactive</span>
     <% end %>
   </h1>
-  <div class="actions">
-    <% if policy(Punishment).edit? %>
-      <%= link_to "Edit", edit_punishment_path(@punishment['punishment_code']), class: "btn btn-secondary" %>
-      <%= link_to @punishment['active'] ? "Deactivate" : "Activate", 
-          toggle_active_punishment_path(@punishment['punishment_code']), 
-          data: { turbo_method: :patch, turbo_confirm: "Change punishment status?" },
-          class: "btn #{@punishment['active'] ? 'btn-warning' : 'btn-success'}" %>
-    <% end %>
-    <% if policy(Punishment).destroy? %>
-      <%= link_to "Delete", punishment_path(@punishment['punishment_code']), 
-          data: { turbo_method: :delete, turbo_confirm: "Delete permanently?" }, 
-          class: "btn btn-danger" %>
-    <% end %>
-    <%= link_to "Back to Punishments", punishments_path, class: "btn" %>
-  </div>
+</div>
+
+<!-- Buttons in their own section -->
+<div class="button-toolbar">
+  <% if policy(Punishment).edit? %>
+    <%= link_to "Edit", edit_punishment_path(@punishment['punishment_code']), class: "btn btn-secondary" %>
+    <%= button_to @punishment['active'] ? "Deactivate" : "Activate", 
+        toggle_active_punishment_path(@punishment['punishment_code']), 
+        method: :patch,
+        data: { turbo_confirm: "Change punishment status?" },
+        class: "btn #{@punishment['active'] ? 'btn-warning' : 'btn-success'}" %>
+  <% end %>
+  <% if policy(Verdict).destroy? %>
+    <%= button_to "Delete", punishment_path(@punishment['punishment_code']), 
+        method: :delete,
+        data: { turbo_confirm: "Delete permanently?" }, 
+        class: "btn btn-danger" %>
+  <% end %>
+  <%= link_to "Back to Punishments", punishments_path, class: "btn" %>
 </div>
 
 <div class="details-card">

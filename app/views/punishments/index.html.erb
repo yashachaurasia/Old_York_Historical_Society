@@ -53,20 +53,26 @@
         <td><code><%= punishment['punishment_code'] %></code></td>
         <td><%= truncate(punishment['description'], length: 80) %></td>
         <td><%= punishment['judgement_count'] %></td>
-        <td class="actions">
-          <%= link_to "View", punishment_path(punishment['punishment_code']), class: "btn-small" %>
-          <% if policy(Punishment).edit? %>
-            <%= link_to "Edit", edit_punishment_path(punishment['punishment_code']), class: "btn-small btn-secondary" %>
-            <%= link_to punishment['active'] ? "Deactivate" : "Activate", 
-                toggle_active_punishment_path(punishment['punishment_code']), 
-                data: { turbo_method: :patch, turbo_confirm: "Change punishment status?" },
-                class: "btn-small #{punishment['active'] ? 'btn-warning' : 'btn-success'}" %>
-          <% end %>
-          <% if policy(Punishment).destroy? %>
-            <%= link_to "Delete", punishment_path(punishment['punishment_code']), 
-                data: { turbo_method: :delete, turbo_confirm: "Delete permanently?" }, 
-                class: "btn-small btn-danger" %>
-          <% end %>
+        <td>
+          <div class="button-toolbar">
+              <%= link_to "View", punishment_path(punishment['punishment_code']), class: "btn-small" %>
+              <% if policy(Punishment).edit? %>
+                <%= link_to "Edit", edit_punishment_path(punishment['punishment_code']), class: "btn-small btn-secondary" %>
+                <%= button_to punishment['active'] ? "Deactivate" : "Activate", 
+                    toggle_active_punishment_path(punishment['punishment_code']), 
+                    method: :patch,
+                    data: { turbo_confirm: "Change punishment status?" },
+                    form: { style: "display: inline-block; margin: 0;" },
+                    class: "btn-small #{punishment['active'] ? 'btn-warning' : 'btn-success'}" %>
+              <% end %>
+              <% if policy(Punishment).destroy? %>
+                <%= button_to "Delete", punishment_path(punishment['punishment_code']), 
+                    method: :delete,
+                    data: { turbo_confirm: "Delete permanently?" },
+                    form: { style: "display: inline-block; margin: 0;" },
+                    class: "btn-small btn-danger" %>
+              <% end %>
+            </div>
         </td>
       </tr>
     <% end %>

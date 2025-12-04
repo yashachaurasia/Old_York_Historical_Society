@@ -14,6 +14,11 @@ class CourtCasesController < ApplicationController
 
   def show
     authorize CourtCase
+    
+    # Use stored procedure for complete case details
+    @case_details = StoredProcedureService.get_case_details(@court_case['case_id'])
+    
+    # Alternative: Use regular queries if stored procedure not available
     @participations = CourtCaseService.get_participations(@court_case['case_id'])
     @accusations = CourtCaseService.get_accusations(@court_case['case_id'])
     @citations = CourtCaseService.get_citations(@court_case['case_id'])
@@ -22,37 +27,57 @@ class CourtCasesController < ApplicationController
 
   def new
     authorize CourtCase
-    @court_case = {}
-    @courts = CourtService.find_all
+    
+    # Initialize with empty nested arrays
+    @court_case = {
+      'participants' => [],
+      'accusations' => [],
+      'citations' => [],
+      'judgement' => {}
+    }
+    
+    load_form_data
   end
 
   def create
     authorize CourtCase
     
     begin
-      case_id = CourtCaseService.create(court_case_params)
-      redirect_to court_case_path(case_id), notice: 'Case was successfully created.'
+      # Create case with all nested data in one transaction
+      case_id = CourtCaseService.create_with_nested_data(comprehensive_case_params)
+      redirect_to court_case_path(case_id), notice: 'Case and all related data successfully created.'
     rescue => e
       flash.now[:alert] = "Error creating case: #{e.message}"
-      @courts = CourtService.find_all
+      @court_case = params[:court_case].to_unsafe_h
+      @errors = [e.message]
+      load_form_data
       render :new, status: :unprocessable_entity
     end
   end
 
   def edit
     authorize CourtCase
-    @courts = CourtService.find_all
+    
+    # Load existing nested data for editing
+    @court_case['participants'] = CourtCaseService.get_participations(@court_case['case_id'])
+    @court_case['accusations'] = CourtCaseService.get_accusations(@court_case['case_id'])
+    @court_case['citations'] = CourtCaseService.get_citations(@court_case['case_id'])
+    @court_case['judgement'] = CourtCaseService.get_judgement(@court_case['case_id']) || {}
+    
+    load_form_data
   end
 
   def update
     authorize CourtCase
     
     begin
-      CourtCaseService.update(@court_case['case_id'], court_case_params)
-      redirect_to court_case_path(@court_case['case_id']), notice: 'Case was successfully updated.'
+      # Update case with all nested data
+      CourtCaseService.update_with_nested_data(@court_case['case_id'], comprehensive_case_params)
+      redirect_to court_case_path(@court_case['case_id']), notice: 'Case and all related data successfully updated.'
     rescue => e
       flash.now[:alert] = "Error updating case: #{e.message}"
-      @courts = CourtService.find_all
+      @errors = [e.message]
+      load_form_data
       render :edit, status: :unprocessable_entity
     end
   end
@@ -77,9 +102,97 @@ class CourtCasesController < ApplicationController
     end
   end
 
+  def load_form_data
+    # Load only active records for case creation/editing
+    @courts = CourtService.find_active
+    @people = PersonService.find_active
+    @accusations = AccusationService.find_active
+    @citations = CitationService.find_active
+    @verdicts = VerdictService.find_active
+    @punishments = PunishmentService.find_active
+  end
+
+  # Basic params for simple case creation (backward compatible)
   def court_case_params
     params.require(:court_case).permit(
       :court_id, :case_created_date, :court_fees
     ).to_h.symbolize_keys
+  end
+
+  # Comprehensive params for nested data creation
+  def comprehensive_case_params
+    # Get the court_case hash from params
+    case_params = params.require(:court_case)
+    
+    # Extract and structure the data
+    {
+      court_id: case_params[:court_id],
+      case_created_date: case_params[:case_created_date],
+      court_fees: case_params[:court_fees],
+      
+      # Participants array
+      participants: extract_participants(case_params[:participants]),
+      
+      # Accusations array
+      accusations: extract_accusations(case_params[:accusations]),
+      
+      # Citations array
+      citations: extract_citations(case_params[:citations]),
+      
+      # Judgement hash
+      judgement: extract_judgement(case_params[:judgement])
+    }
+  end
+
+  def extract_participants(participants_params)
+    return [] unless participants_params.present?
+    
+    participants_params.values.map do |p|
+      next if p[:person_id].blank?
+      {
+        person_id: p[:person_id].to_i,
+        participant_type: p[:participant_type],
+        proxy: p[:proxy] == '1' || p[:proxy] == true
+      }
+    end.compact
+  end
+
+  def extract_accusations(accusations_params)
+    return [] unless accusations_params.present?
+    
+    accusations_params.values.map do |a|
+      next if a[:accusation_code].blank?
+      {
+        accusation_code: a[:accusation_code],
+        evidence: a[:evidence] || 'UNKNOWN'
+      }
+    end.compact
+  end
+
+  def extract_citations(citations_params)
+    return [] unless citations_params.present?
+    
+    citations_params.values.map do |c|
+      next if c[:citation_code].blank?
+      {
+        citation_code: c[:citation_code],
+        notes: c[:notes] || 'UNKNOWN'
+      }
+    end.compact
+  end
+
+  def extract_judgement(judgement_params)
+    return {} unless judgement_params.present? && judgement_params[:verdict_code].present?
+    
+    {
+      verdict_by: judgement_params[:verdict_by],
+      judgement_date: judgement_params[:judgement_date],
+      is_final: judgement_params[:is_final] == '1' || judgement_params[:is_final] == true,
+      verdict_code: judgement_params[:verdict_code],
+      punishment_code: judgement_params[:punishment_code],
+      fine_amount: judgement_params[:fine_amount]&.to_f || 0.0,
+      bond_paid: judgement_params[:bond_paid]&.to_f || 0.0,
+      paid_to_complainant: judgement_params[:paid_to_complainant]&.to_f || 0.0
+    }
   end
 end

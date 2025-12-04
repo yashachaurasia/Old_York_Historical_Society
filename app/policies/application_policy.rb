@@ -34,6 +34,10 @@ class ApplicationPolicy
     user.admin?
   end
 
+  def toggle_active?
+    user.admin?
+  end
+
   class Scope
     def initialize(user, scope)
       @user = user

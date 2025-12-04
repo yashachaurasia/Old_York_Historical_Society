@@ -1,51 +1,106 @@
 class CitationService < ApplicationService
-  def self.find_all
+  def self.find_all(filters = {})
     sql = <<-SQL
       SELECT c.*,
              COUNT(DISTINCT cc.case_id) as case_count
       FROM citation c
       LEFT JOIN caseCitation cc ON c.citation_code = cc.citation_code
-      GROUP BY c.citation_code
-      ORDER BY c.citation_code
+      WHERE 1=1
     SQL
 
-    execute_query(sql)
+    params = {}
+
+    # Add active filter
+    if filters[:active].present?
+      sql += " AND c.active = :active"
+      params[:active] = filters[:active] == 'true' || filters[:active] == true
+    end
+
+    # Add search filter
+    if filters[:search].present?
+      sql += " AND (c.citation_code LIKE :search OR c.description LIKE :search)"
+      params[:search] = "%#{filters[:search]}%"
+    end
+
+    sql += " GROUP BY c.citation_code, c.description, c.active"
+    sql += " ORDER BY c.active DESC, c.citation_code"
+
+    execute_query(sql, params)
   end
 
   def self.find_by_code(citation_code)
-    sql = "SELECT * FROM citation WHERE citation_code = :code LIMIT 1"
+    sql = <<-SQL
+      SELECT c.*,
+             COUNT(DISTINCT cc.case_id) as case_count
+      FROM citation c
+      LEFT JOIN caseCitation cc ON c.citation_code = cc.citation_code
+      WHERE c.citation_code = :code
+      GROUP BY c.citation_code, c.description, c.active
+      LIMIT 1
+    SQL
+    
     result = execute_query(sql, { code: citation_code })
     result.first
   end
 
   def self.create(attributes)
     sql = <<-SQL
-      INSERT INTO citation (citation_code, description)
-      VALUES (:citation_code, :description)
+      INSERT INTO citation (citation_code, description, active)
+      VALUES (:citation_code, :description, :active)
     SQL
 
     execute_command(sql, {
       citation_code: attributes[:citation_code],
-      description: attributes[:description] || 'UNKNOWN'
+      description: attributes[:description] || 'UNKNOWN',
+      active: attributes[:active].nil? ? true : attributes[:active]
     })
   end
 
   def self.update(citation_code, attributes)
     sql = <<-SQL
       UPDATE citation
-      SET description = :description
+      SET description = :description,
+          active = :active
       WHERE citation_code = :citation_code
     SQL
 
     execute_command(sql, {
       citation_code: citation_code,
-      description: attributes[:description]
+      description: attributes[:description],
+      active: attributes[:active]
     })
   end
 
   def self.delete(citation_code)
     sql = "DELETE FROM citation WHERE citation_code = :code"
     execute_command(sql, { code: citation_code })
+  end
+
+  # NEW: Soft delete - mark as inactive
+  def self.deactivate(citation_code)
+    sql = "UPDATE citation SET active = FALSE WHERE citation_code = :code"
+    execute_command(sql, { code: citation_code })
+  end
+
+  # NEW: Reactivate
+  def self.activate(citation_code)
+    sql = "UPDATE citation SET active = TRUE WHERE citation_code = :code"
+    execute_command(sql, { code: citation_code })
+  end
+
+  # NEW: Get only active citations (for dropdowns in forms)
+  def self.find_active
+    sql = <<-SQL
+      SELECT c.*,
+             COUNT(DISTINCT cc.case_id) as case_count
+      FROM citation c
+      LEFT JOIN caseCitation cc ON c.citation_code = cc.citation_code
+      WHERE c.active = TRUE
+      GROUP BY c.citation_code, c.description, c.active
+      ORDER BY c.citation_code
+    SQL
+
+    execute_query(sql, {})
   end
 
   def self.get_cases(citation_code)

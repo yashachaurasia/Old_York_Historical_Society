@@ -1,51 +1,106 @@
 class AccusationService < ApplicationService
-  def self.find_all
+  def self.find_all(filters = {})
     sql = <<-SQL
       SELECT a.*,
              COUNT(DISTINCT ca.case_id) as case_count
       FROM accusation a
       LEFT JOIN caseAccusation ca ON a.accusation_code = ca.accusation_code
-      GROUP BY a.accusation_code
-      ORDER BY a.accusation_code
+      WHERE 1=1
     SQL
 
-    execute_query(sql)
+    params = {}
+
+    # Add active filter
+    if filters[:active].present?
+      sql += " AND a.active = :active"
+      params[:active] = filters[:active] == 'true' || filters[:active] == true
+    end
+
+    # Add search filter
+    if filters[:search].present?
+      sql += " AND (a.accusation_code LIKE :search OR a.description LIKE :search)"
+      params[:search] = "%#{filters[:search]}%"
+    end
+
+    sql += " GROUP BY a.accusation_code, a.description, a.active"
+    sql += " ORDER BY a.active DESC, a.accusation_code"
+
+    execute_query(sql, params)
   end
 
   def self.find_by_code(accusation_code)
-    sql = "SELECT * FROM accusation WHERE accusation_code = :code LIMIT 1"
+    sql = <<-SQL
+      SELECT a.*,
+             COUNT(DISTINCT ca.case_id) as case_count
+      FROM accusation a
+      LEFT JOIN caseAccusation ca ON a.accusation_code = ca.accusation_code
+      WHERE a.accusation_code = :code
+      GROUP BY a.accusation_code, a.description, a.active
+      LIMIT 1
+    SQL
+    
     result = execute_query(sql, { code: accusation_code })
     result.first
   end
 
   def self.create(attributes)
     sql = <<-SQL
-      INSERT INTO accusation (accusation_code, description)
-      VALUES (:accusation_code, :description)
+      INSERT INTO accusation (accusation_code, description, active)
+      VALUES (:accusation_code, :description, :active)
     SQL
 
     execute_command(sql, {
       accusation_code: attributes[:accusation_code],
-      description: attributes[:description]
+      description: attributes[:description],
+      active: attributes[:active].nil? ? true : attributes[:active]
     })
   end
 
   def self.update(accusation_code, attributes)
     sql = <<-SQL
       UPDATE accusation
-      SET description = :description
+      SET description = :description,
+          active = :active
       WHERE accusation_code = :accusation_code
     SQL
 
     execute_command(sql, {
       accusation_code: accusation_code,
-      description: attributes[:description]
+      description: attributes[:description],
+      active: attributes[:active]
     })
   end
 
   def self.delete(accusation_code)
     sql = "DELETE FROM accusation WHERE accusation_code = :code"
     execute_command(sql, { code: accusation_code })
+  end
+
+  # NEW: Soft delete - mark as inactive
+  def self.deactivate(accusation_code)
+    sql = "UPDATE accusation SET active = FALSE WHERE accusation_code = :code"
+    execute_command(sql, { code: accusation_code })
+  end
+
+  # NEW: Reactivate
+  def self.activate(accusation_code)
+    sql = "UPDATE accusation SET active = TRUE WHERE accusation_code = :code"
+    execute_command(sql, { code: accusation_code })
+  end
+
+  # NEW: Get only active accusations (for dropdowns in forms)
+  def self.find_active
+    sql = <<-SQL
+      SELECT a.*,
+             COUNT(DISTINCT ca.case_id) as case_count
+      FROM accusation a
+      LEFT JOIN caseAccusation ca ON a.accusation_code = ca.accusation_code
+      WHERE a.active = TRUE
+      GROUP BY a.accusation_code, a.description, a.active
+      ORDER BY a.accusation_code
+    SQL
+
+    execute_query(sql, {})
   end
 
   def self.get_cases(accusation_code)

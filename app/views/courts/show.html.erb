@@ -1,11 +1,24 @@
 <div class="page-header">
-  <h1><%= @court.name %></h1>
-  <div class="actions">
-    <% if policy(@court).edit? %>
-      <%= link_to "Edit", edit_court_path(@court), class: "btn btn-secondary" %>
+  <h1>
+    <%= @court['name'] %>
+    <% if @court['active'] %>
+      <span class="badge badge-success">Active</span>
+    <% else %>
+      <span class="badge badge-secondary">Inactive</span>
     <% end %>
-    <% if policy(@court).destroy? %>
-      <%= link_to "Delete", @court, data: { turbo_method: :delete, turbo_confirm: "Are you sure?" }, class: "btn btn-danger" %>
+  </h1>
+  <div class="actions">
+    <% if policy(Court).edit? %>
+      <%= link_to "Edit", edit_court_path(@court['court_id']), class: "btn btn-secondary" %>
+      <%= link_to @court['active'] ? "Deactivate Court" : "Activate Court", 
+          toggle_active_court_path(@court['court_id']), 
+          data: { turbo_method: :patch, turbo_confirm: "Are you sure you want to change the court status?" },
+          class: "btn #{@court['active'] ? 'btn-warning' : 'btn-success'}" %>
+    <% end %>
+    <% if policy(Court).destroy? %>
+      <%= link_to "Delete", court_path(@court['court_id']), 
+          data: { turbo_method: :delete, turbo_confirm: "Are you sure? This will permanently delete the court." }, 
+          class: "btn btn-danger" %>
     <% end %>
     <%= link_to "Back to Courts", courts_path, class: "btn" %>
   </div>
@@ -14,17 +27,40 @@
 <div class="details-card">
   <h2>Court Information</h2>
   <dl class="details-grid">
+    <dt>Court Code:</dt>
+    <dd>
+      <% if @court['court_code'].present? %>
+        <code><%= @court['court_code'] %></code>
+      <% else %>
+        <span class="text-muted">Not assigned</span>
+      <% end %>
+    </dd>
+    
     <dt>Name:</dt>
-    <dd><%= @court.name %></dd>
+    <dd><%= @court['name'] %></dd>
+    
+    <dt>Status:</dt>
+    <dd>
+      <% if @court['active'] %>
+        <span class="badge badge-success">Active</span>
+        <small class="text-muted">This court is currently operational</small>
+      <% else %>
+        <span class="badge badge-secondary">Inactive</span>
+        <small class="text-muted">This court is no longer operational</small>
+      <% end %>
+    </dd>
     
     <dt>City:</dt>
-    <dd><%= @court.city %></dd>
+    <dd><%= @court['city'] %></dd>
     
     <dt>County:</dt>
-    <dd><%= @court.county %></dd>
+    <dd><%= @court['county'] %></dd>
     
     <dt>State:</dt>
-    <dd><%= @court.state %></dd>
+    <dd><%= @court['state'] %></dd>
+    
+    <dt>Total Cases:</dt>
+    <dd><%= @court_cases.count %></dd>
   </dl>
 </div>
 
@@ -43,10 +79,10 @@
       <tbody>
         <% @court_cases.each do |court_case| %>
           <tr>
-            <td><%= court_case.case_id %></td>
-            <td><%= court_case.case_created_date.strftime("%Y-%m-%d") %></td>
-            <td><%= number_to_currency(court_case.court_fees) %></td>
-            <td><%= link_to "View", court_case, class: "btn-small" %></td>
+            <td><%= court_case['case_id'] %></td>
+            <td><%= court_case['case_created_date'].strftime("%Y-%m-%d") %></td>
+            <td><%= number_to_currency(court_case['court_fees']) %></td>
+            <td><%= link_to "View", court_case_path(court_case['case_id']), class: "btn-small" %></td>
           </tr>
         <% end %>
       </tbody>
@@ -55,3 +91,59 @@
     <p class="empty-state">No cases found for this court.</p>
   <% end %>
 </div>
+
+<style>
+.badge {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin-left: 0.5rem;
+}
+
+.badge-success {
+  background: #28a745;
+  color: white;
+}
+
+.badge-secondary {
+  background: #6c757d;
+  color: white;
+}
+
+.text-muted {
+  color: #95a5a6;
+  font-style: italic;
+  font-size: 0.875rem;
+  display: block;
+  margin-top: 0.25rem;
+}
+
+code {
+  background: #ecf0f1;
+  padding: 0.25rem 0.5rem;
+  border-radius: 3px;
+  font-family: 'Courier New', monospace;
+  font-size: 0.9rem;
+  color: #2c3e50;
+}
+
+.btn-warning {
+  background: #ffc107;
+  color: #212529;
+}
+
+.btn-warning:hover {
+  background: #e0a800;
+}
+
+.btn-success {
+  background: #28a745;
+  color: white;
+}
+
+.btn-success:hover {
+  background: #218838;
+}
+</style>

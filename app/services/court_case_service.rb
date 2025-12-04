@@ -1,4 +1,184 @@
 class CourtCaseService < ApplicationService
+
+  # Get complete case details using stored procedure
+  def self.get_complete_case_details(case_id)
+    StoredProcedureService.get_case_details(case_id)
+  end
+  
+  # Create case using stored procedure (with validation)
+  def self.create_with_validation(attributes)
+    result = StoredProcedureService.create_case(
+      attributes[:court_id],
+      attributes[:court_fees]
+    )
+    
+    if result[:success]
+      result[:case_id]
+    else
+      raise ActiveRecord::RecordInvalid.new(result[:message])
+    end
+  end
+  
+  # Add participation using stored procedure
+  def self.add_case_participation(case_id, person_id, participant_type, proxy = false)
+    StoredProcedureService.add_participation(case_id, person_id, participant_type, proxy)
+  end
+
+  # ===================================================================
+  # NEW: Create case with all nested data (participants, accusations, citations, judgement)
+  # ===================================================================
+  def self.create_with_nested_data(attributes)
+    with_transaction do
+      # STEP 1: Create the case
+      case_id = create(attributes.slice(:court_id, :case_created_date, :court_fees))
+      
+      # STEP 2: Add participants (uses the case_id from step 1)
+      if attributes[:participants].present?
+        attributes[:participants].each do |participant|
+          next if participant[:person_id].blank?
+          
+          ParticipationService.create({
+            case_id: case_id,  # ← Uses auto-generated case_id
+            person_id: participant[:person_id],
+            participant_type: participant[:participant_type],
+            proxy: participant[:proxy] || false
+          })
+        end
+      end
+      
+      # STEP 3: Add accusations (uses the case_id from step 1)
+      if attributes[:accusations].present?
+        attributes[:accusations].each do |accusation|
+          next if accusation[:accusation_code].blank?
+          
+          CaseAccusationService.create({
+            case_id: case_id,  # ← Uses auto-generated case_id
+            accusation_code: accusation[:accusation_code],
+            evidence: accusation[:evidence] || 'UNKNOWN'
+          })
+        end
+      end
+      
+      # STEP 4: Add citations (uses the case_id from step 1)
+      if attributes[:citations].present?
+        attributes[:citations].each do |citation|
+          next if citation[:citation_code].blank?
+          
+          CaseCitationService.create({
+            case_id: case_id,  # ← Uses auto-generated case_id
+            citation_code: citation[:citation_code],
+            notes: citation[:notes] || 'UNKNOWN'
+          })
+        end
+      end
+      
+      # STEP 5: Add judgement if provided (uses the case_id from step 1)
+      if attributes[:judgement].present? && attributes[:judgement][:verdict_code].present?
+        JudgementService.create({
+          case_id: case_id,  # ← Uses auto-generated case_id
+          verdict_by: attributes[:judgement][:verdict_by],
+          judgement_date: attributes[:judgement][:judgement_date],
+          is_final: attributes[:judgement][:is_final] || false,
+          verdict_code: attributes[:judgement][:verdict_code],
+          punishment_code: attributes[:judgement][:punishment_code],
+          fine_amount: attributes[:judgement][:fine_amount] || 0.00,
+          bond_paid: attributes[:judgement][:bond_paid] || 0.00,
+          paid_to_complainant: attributes[:judgement][:paid_to_complainant] || 0.00
+        })
+      end
+      
+      # Return the case_id
+      case_id
+    end
+  end
+  
+  # ===================================================================
+  # NEW: Update case with all nested data
+  # ===================================================================
+  def self.update_with_nested_data(case_id, attributes)
+    with_transaction do
+      # STEP 1: Update the basic case information
+      update(case_id, attributes.slice(:court_id, :case_created_date, :court_fees))
+      
+      # STEP 2: Delete existing nested records (we'll recreate them)
+      execute_command("DELETE FROM participation WHERE case_id = :case_id", { case_id: case_id })
+      execute_command("DELETE FROM caseAccusation WHERE case_id = :case_id", { case_id: case_id })
+      execute_command("DELETE FROM caseCitation WHERE case_id = :case_id", { case_id: case_id })
+      
+      # STEP 3: Recreate participants
+      if attributes[:participants].present?
+        attributes[:participants].each do |participant|
+          next if participant[:person_id].blank?
+          
+          ParticipationService.create({
+            case_id: case_id,
+            person_id: participant[:person_id],
+            participant_type: participant[:participant_type],
+            proxy: participant[:proxy] || false
+          })
+        end
+      end
+      
+      # STEP 4: Recreate accusations
+      if attributes[:accusations].present?
+        attributes[:accusations].each do |accusation|
+          next if accusation[:accusation_code].blank?
+          
+          CaseAccusationService.create({
+            case_id: case_id,
+            accusation_code: accusation[:accusation_code],
+            evidence: accusation[:evidence] || 'UNKNOWN'
+          })
+        end
+      end
+      
+      # STEP 5: Recreate citations
+      if attributes[:citations].present?
+        attributes[:citations].each do |citation|
+          next if citation[:citation_code].blank?
+          
+          CaseCitationService.create({
+            case_id: case_id,
+            citation_code: citation[:citation_code],
+            notes: citation[:notes] || 'UNKNOWN'
+          })
+        end
+      end
+      
+      # STEP 6: Update or create judgement
+      if attributes[:judgement].present? && attributes[:judgement][:verdict_code].present?
+        existing_judgement = get_judgement(case_id)
+        
+        judgement_data = {
+          case_id: case_id,
+          verdict_by: attributes[:judgement][:verdict_by],
+          judgement_date: attributes[:judgement][:judgement_date],
+          is_final: attributes[:judgement][:is_final] || false,
+          verdict_code: attributes[:judgement][:verdict_code],
+          punishment_code: attributes[:judgement][:punishment_code],
+          fine_amount: attributes[:judgement][:fine_amount] || 0.00,
+          bond_paid: attributes[:judgement][:bond_paid] || 0.00,
+          paid_to_complainant: attributes[:judgement][:paid_to_complainant] || 0.00
+        }
+        
+        if existing_judgement
+          JudgementService.update(case_id, judgement_data)
+        else
+          JudgementService.create(judgement_data)
+        end
+      elsif attributes[:judgement].blank? || attributes[:judgement][:verdict_code].blank?
+        # If judgement fields are cleared, delete existing judgement
+        execute_command("DELETE FROM judgement WHERE case_id = :case_id", { case_id: case_id })
+      end
+      
+      true
+    end
+  end
+
+  # ===================================================================
+  # EXISTING METHODS (unchanged)
+  # ===================================================================
+
   def self.find_all(filters = {})
     sql = <<-SQL
       SELECT cc.*,
@@ -27,7 +207,7 @@ class CourtCaseService < ApplicationService
       params[:date_to] = filters[:date_to]
     end
 
-    sql += " GROUP BY cc.case_id ORDER BY cc.case_created_date DESC"
+    sql += " GROUP BY cc.case_id, cc.case_created_date, cc.case_updated_date, cc.court_fees, cc.court_id, c.name ORDER BY cc.case_created_date DESC"
 
     execute_query(sql, params)
   end
@@ -132,4 +312,4 @@ class CourtCaseService < ApplicationService
     result = execute_query(sql, { case_id: case_id })
     result.first
   end
-end 
+end

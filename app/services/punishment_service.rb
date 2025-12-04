@@ -1,33 +1,58 @@
 class PunishmentService < ApplicationService
-  def self.find_all
+  def self.find_all(filters = {})
     sql = <<-SQL
       SELECT p.*,
              COUNT(DISTINCT j.case_id) as judgement_count
       FROM punishment p
       LEFT JOIN judgement j ON p.punishment_code = j.punishment_code
-      GROUP BY p.punishment_code
-      ORDER BY p.punishment_code
+      WHERE 1=1
     SQL
 
-    execute_query(sql)
+    params = {}
+
+    # Add active filter
+    if filters[:active].present?
+      sql += " AND p.active = :active"
+      params[:active] = filters[:active] == 'true' || filters[:active] == true
+    end
+
+    # Add search filter
+    if filters[:search].present?
+      sql += " AND (p.punishment_code LIKE :search OR p.description LIKE :search)"
+      params[:search] = "%#{filters[:search]}%"
+    end
+
+    sql += " GROUP BY p.punishment_code, p.description, p.active"
+    sql += " ORDER BY p.active DESC, p.punishment_code"
+
+    execute_query(sql, params)
   end
 
   def self.find_by_code(punishment_code)
-    sql = "SELECT * FROM punishment WHERE punishment_code = :code LIMIT 1"
+    sql = <<-SQL
+      SELECT p.*,
+             COUNT(DISTINCT j.case_id) as judgement_count
+      FROM punishment p
+      LEFT JOIN judgement j ON p.punishment_code = j.punishment_code
+      WHERE p.punishment_code = :code
+      GROUP BY p.punishment_code, p.description, p.active
+      LIMIT 1
+    SQL
+    
     result = execute_query(sql, { code: punishment_code })
     result.first
   end
 
   def self.create(attributes)
     sql = <<-SQL
-      INSERT INTO punishment (punishment_code, description, fine_amount)
-      VALUES (:punishment_code, :description, :fine_amount)
+      INSERT INTO punishment (punishment_code, description, active)
+      VALUES (:punishment_code, :description, :active)
     SQL
 
     execute_command(sql, {
       punishment_code: attributes[:punishment_code],
       description: attributes[:description],
-      fine_amount: attributes[:fine_amount]
+      active: attributes[:active].nil? ? true : attributes[:active]
     })
   end
 
@@ -35,20 +60,47 @@ class PunishmentService < ApplicationService
     sql = <<-SQL
       UPDATE punishment
       SET description = :description,
-          fine_amount = :fine_amount
+          active = :active
       WHERE punishment_code = :punishment_code
     SQL
 
     execute_command(sql, {
       punishment_code: punishment_code,
       description: attributes[:description],
-      fine_amount: attributes[:fine_amount]
+      active: attributes[:active]
     })
   end
 
   def self.delete(punishment_code)
     sql = "DELETE FROM punishment WHERE punishment_code = :code"
     execute_command(sql, { code: punishment_code })
+  end
+
+  # NEW: Soft delete - mark as inactive
+  def self.deactivate(punishment_code)
+    sql = "UPDATE punishment SET active = FALSE WHERE punishment_code = :code"
+    execute_command(sql, { code: punishment_code })
+  end
+
+  # NEW: Reactivate
+  def self.activate(punishment_code)
+    sql = "UPDATE punishment SET active = TRUE WHERE punishment_code = :code"
+    execute_command(sql, { code: punishment_code })
+  end
+
+  # NEW: Get only active punishments (for dropdowns in forms)
+  def self.find_active
+    sql = <<-SQL
+      SELECT p.*,
+             COUNT(DISTINCT j.case_id) as judgement_count
+      FROM punishment p
+      LEFT JOIN judgement j ON p.punishment_code = j.punishment_code
+      WHERE p.active = TRUE
+      GROUP BY p.punishment_code, p.description, p.active
+      ORDER BY p.punishment_code
+    SQL
+
+    execute_query(sql, {})
   end
 
   def self.get_judgements(punishment_code)

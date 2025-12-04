@@ -1,27 +1,59 @@
+<!-- app/views/verdicts/show.html.erb - BUTTONS HORIZONTAL FIXED -->
 <div class="page-header">
-  <h1><%= @verdict.name %></h1>
-  <div class="actions">
-    <% if policy(@verdict).edit? %>
-      <%= link_to "Edit", edit_verdict_path(@verdict), class: "btn btn-secondary" %>
+  <h1>
+    <%= @verdict['name'] %> - 
+    <% if @verdict['active'] %>
+      <span class="badge badge-success">Active</span>
+    <% else %>
+      <span class="badge badge-secondary">Inactive</span>
     <% end %>
-    <% if policy(@verdict).destroy? %>
-      <%= link_to "Delete", @verdict, data: { turbo_method: :delete, turbo_confirm: "Are you sure?" }, class: "btn btn-danger" %>
-    <% end %>
-    <%= link_to "Back to Verdicts", verdicts_path, class: "btn" %>
-  </div>
+  </h1>
+</div>
+
+<!-- Buttons in their own section -->
+<div class="button-toolbar">
+  <% if policy(Verdict).edit? %>
+    <%= link_to "Edit", edit_verdict_path(@verdict['verdict_code']), class: "btn btn-secondary" %>
+    <%= button_to @verdict['active'] ? "Deactivate" : "Activate", 
+        toggle_active_verdict_path(@verdict['verdict_code']), 
+        method: :patch,
+        data: { turbo_confirm: "Change verdict status?" },
+        class: "btn #{@verdict['active'] ? 'btn-warning' : 'btn-success'}" %>
+  <% end %>
+  <% if policy(Verdict).destroy? %>
+    <%= button_to "Delete", verdict_path(@verdict['verdict_code']), 
+        method: :delete,
+        data: { turbo_confirm: "Delete permanently?" }, 
+        class: "btn btn-danger" %>
+  <% end %>
+  <%= link_to "Back to Verdicts", verdicts_path, class: "btn" %>
 </div>
 
 <div class="details-card">
   <h2>Verdict Details</h2>
   <dl class="details-grid">
     <dt>Code:</dt>
-    <dd><%= @verdict.verdict_code %></dd>
+    <dd><code><%= @verdict['verdict_code'] %></code></dd>
     
     <dt>Name:</dt>
-    <dd><%= @verdict.name %></dd>
+    <dd><%= @verdict['name'] %></dd>
     
     <dt>Category:</dt>
-    <dd><%= @verdict.category %></dd>
+    <dd><%= @verdict['category'] || 'Not specified' %></dd>
+    
+    <dt>Status:</dt>
+    <dd>
+      <% if @verdict['active'] %>
+        <span class="badge badge-success">Active</span>
+        <small class="text-muted">This verdict type is currently in use</small>
+      <% else %>
+        <span class="badge badge-secondary">Inactive</span>
+        <small class="text-muted">This verdict type is no longer in use</small>
+      <% end %>
+    </dd>
+    
+    <dt>Total Judgements:</dt>
+    <dd><%= @verdict['judgement_count'] %></dd>
   </dl>
 </div>
 
@@ -41,11 +73,11 @@
       <tbody>
         <% @judgements.each do |judgement| %>
           <tr>
-            <td><%= link_to judgement.case_id, judgement.court_case %></td>
-            <td><%= judgement.verdict_by %></td>
-            <td><%= judgement.judgement_date&.strftime("%Y-%m-%d") || "-" %></td>
-            <td><%= judgement.punishment.punishment_code %></td>
-            <td><%= link_to "View", judgement, class: "btn-small" %></td>
+            <td><%= link_to judgement['case_id'], court_case_path(judgement['case_id']) %></td>
+            <td><%= judgement['verdict_by'] %></td>
+            <td><%= judgement['judgement_date']&.strftime("%Y-%m-%d") || "-" %></td>
+            <td><%= judgement['punishment_code'] %></td>
+            <td><%= link_to "View Case", court_case_path(judgement['case_id']), class: "btn-small" %></td>
           </tr>
         <% end %>
       </tbody>

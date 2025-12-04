@@ -456,6 +456,7 @@ body {
   margin-top: 2rem;
 }
 
+
 /* Responsive */
 @media (max-width: 768px) {
   .navbar {
@@ -481,4 +482,21 @@ body {
   .form-row {
     grid-template-columns: 1fr;
   }
+}
+
+.button-toolbar {
+  display: flex !important;
+  gap: 0.5rem !important;
+  margin-bottom: 2rem !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+}
+
+.button-toolbar form {
+  display: inline-block !important;
+  margin: 0 !important;
+}
+
+.button-toolbar .btn {
+  display: inline-block !important;
 }

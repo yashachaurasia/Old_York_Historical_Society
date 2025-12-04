@@ -1,9 +1,15 @@
 class VerdictsController < ApplicationController
-  before_action :set_verdict, only: [:show, :edit, :update, :destroy]
+  before_action :set_verdict, only: [:show, :edit, :update, :destroy, :toggle_active]
 
   def index
     authorize Verdict
-    @verdicts = VerdictService.find_all
+    # Add filters support
+    filters = {
+      active: params[:active],
+      search: params[:search]
+    }.compact
+    
+    @verdicts = VerdictService.find_all(filters)
   end
 
   def show
@@ -25,6 +31,8 @@ class VerdictsController < ApplicationController
                   notice: 'Verdict was successfully created.'
     rescue => e
       flash.now[:alert] = "Error creating verdict: #{e.message}"
+      @verdict = verdict_params
+      @errors = [e.message]
       render :new, status: :unprocessable_entity
     end
   end
@@ -37,11 +45,15 @@ class VerdictsController < ApplicationController
     authorize Verdict
     
     begin
-      VerdictService.update(@verdict['verdict_code'], verdict_params)
+      # Use original code from params or fallback to current code
+      original_code = verdict_params[:original_verdict_code] || @verdict['verdict_code']
+      VerdictService.update(original_code, verdict_params)
+
       redirect_to verdict_path(@verdict['verdict_code']), 
                   notice: 'Verdict was successfully updated.'
     rescue => e
       flash.now[:alert] = "Error updating verdict: #{e.message}"
+      @errors = [e.message]
       render :edit, status: :unprocessable_entity
     end
   end
@@ -57,6 +69,23 @@ class VerdictsController < ApplicationController
     end
   end
 
+  # NEW: Toggle active status
+  def toggle_active
+    authorize Verdict
+    
+    begin
+      if @verdict['active']
+        VerdictService.deactivate(@verdict['verdict_code'])
+        redirect_to verdict_path(@verdict['verdict_code']), notice: 'Verdict has been deactivated.'
+      else
+        VerdictService.activate(@verdict['verdict_code'])
+        redirect_to verdict_path(@verdict['verdict_code']), notice: 'Verdict has been reactivated.'
+      end
+    rescue => e
+      redirect_to verdict_path(@verdict['verdict_code']), alert: "Error: #{e.message}"
+    end
+  end
+
   private
 
   def set_verdict
@@ -67,6 +96,7 @@ class VerdictsController < ApplicationController
   end
 
   def verdict_params
-    params.require(:verdict).permit(:verdict_code, :name, :category).to_h.symbolize_keys
+    # Add :active to permitted params
+    params.require(:verdict).permit(:verdict_code, :name, :category, :active).to_h.symbolize_keys
   end
 end

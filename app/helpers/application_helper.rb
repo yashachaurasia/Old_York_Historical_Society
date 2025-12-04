@@ -22,4 +22,28 @@ module ApplicationHelper
   def case_citation_path(case_id, citation_code)
     show_case_citations_path(case_id: case_id, citation_code: citation_code)
   end
+
+  # Display person's age (calculated via stored function)
+  def person_age(person_data)
+    if person_data['calculated_age']
+      person_data['calculated_age']
+    elsif person_data['date_of_birth']
+      StoredProcedureService.get_person_age(person_data['date_of_birth'])
+    else
+      'Unknown'
+    end
+  end
+
+  # Display person's case count
+  def person_case_count(person_id, role = nil)
+    StoredProcedureService.get_person_case_count(person_id, role)
+  end
+  
+  # Display total court fees for person
+  def person_total_fees(person_id)
+    number_to_currency(
+      StoredProcedureService.calculate_total_court_fees(person_id)
+    )
+  end
+
 end

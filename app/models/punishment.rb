@@ -12,5 +12,4 @@ class Punishment < OyhsRecord
   
   # SQL handles:
   # - description length >= 10 (CHECK constraint)
-  # - fine_amount >= 0 (CHECK constraint)
 end

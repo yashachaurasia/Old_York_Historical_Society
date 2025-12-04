@@ -1,10 +1,14 @@
-<%= form_with(model: person, class: "form") do |form| %>
-  <% if person.errors.any? %>
+<%= form_with(url: person['person_id'] ? person_path(person['person_id']) : people_path, 
+              method: person['person_id'] ? :patch : :post,
+              scope: :person,
+              class: "form") do |form| %>
+  
+  <% if @errors && @errors.any? %>
     <div class="error-messages">
-      <h2><%= pluralize(person.errors.count, "error") %> prohibited this person from being saved:</h2>
+      <h2><%= pluralize(@errors.count, "error") %> prohibited this person from being saved:</h2>
       <ul>
-        <% person.errors.each do |error| %>
-          <li><%= error.full_message %></li>
+        <% @errors.each do |error| %>
+          <li><%= error %></li>
         <% end %>
       </ul>
     </div>
@@ -15,34 +19,34 @@
     <div class="form-row">
       <div class="form-group">
         <%= form.label :title %>
-        <%= form.text_field :title, class: "form-control" %>
+        <%= form.text_field :title, value: person['title'], class: "form-control", placeholder: "e.g., Dr., Rev., Hon." %>
       </div>
 
       <div class="form-group">
         <%= form.label :first_name %>
-        <%= form.text_field :first_name, required: true, class: "form-control" %>
+        <%= form.text_field :first_name, value: person['first_name'], required: true, class: "form-control" %>
       </div>
 
       <div class="form-group">
         <%= form.label :middle_name %>
-        <%= form.text_field :middle_name, class: "form-control" %>
+        <%= form.text_field :middle_name, value: person['middle_name'], class: "form-control" %>
       </div>
     </div>
 
     <div class="form-row">
       <div class="form-group">
         <%= form.label :last_name %>
-        <%= form.text_field :last_name, required: true, class: "form-control" %>
+        <%= form.text_field :last_name, value: person['last_name'], required: true, class: "form-control" %>
       </div>
 
       <div class="form-group">
         <%= form.label :suffix %>
-        <%= form.text_field :suffix, class: "form-control" %>
+        <%= form.text_field :suffix, value: person['suffix'], class: "form-control", placeholder: "e.g., Jr., Sr., III" %>
       </div>
 
       <div class="form-group">
         <%= form.label :alias %>
-        <%= form.text_field :alias, class: "form-control" %>
+        <%= form.text_field :alias, value: person['alias'], class: "form-control", placeholder: "Also known as..." %>
       </div>
     </div>
   </div>
@@ -52,22 +56,25 @@
     <div class="form-row">
       <div class="form-group">
         <%= form.label :age %>
-        <%= form.number_field :age, min: 0, max: 150, class: "form-control" %>
+        <%= form.number_field :age, value: person['age'], min: 0, max: 150, class: "form-control" %>
       </div>
 
       <div class="form-group">
         <%= form.label :date_of_birth %>
-        <%= form.date_field :date_of_birth, class: "form-control" %>
+        <%= form.date_field :date_of_birth, value: person['date_of_birth'], class: "form-control" %>
       </div>
 
       <div class="form-group">
         <%= form.label :deceased %>
-        <%= form.check_box :deceased, class: "form-checkbox" %>
+        <div class="checkbox-wrapper">
+          <%= form.check_box :deceased, checked: person['deceased'], class: "form-checkbox" %>
+          <span class="checkbox-label">Person is deceased</span>
+        </div>
       </div>
 
       <div class="form-group">
         <%= form.label :date_of_death %>
-        <%= form.date_field :date_of_death, class: "form-control" %>
+        <%= form.date_field :date_of_death, value: person['date_of_death'], class: "form-control" %>
       </div>
     </div>
   </div>
@@ -77,40 +84,99 @@
     <div class="form-row">
       <div class="form-group">
         <%= form.label :street %>
-        <%= form.text_field :street, class: "form-control" %>
+        <%= form.text_field :street, value: person['street'], class: "form-control" %>
       </div>
 
       <div class="form-group">
         <%= form.label :unit %>
-        <%= form.text_field :unit, class: "form-control" %>
+        <%= form.text_field :unit, value: person['unit'], class: "form-control", placeholder: "Apt, Suite, etc." %>
       </div>
     </div>
 
     <div class="form-row">
       <div class="form-group">
         <%= form.label :city %>
-        <%= form.text_field :city, class: "form-control" %>
+        <%= form.text_field :city, value: person['city'], class: "form-control" %>
       </div>
 
       <div class="form-group">
         <%= form.label :county %>
-        <%= form.text_field :county, class: "form-control" %>
+        <%= form.text_field :county, value: person['county'], class: "form-control" %>
       </div>
 
       <div class="form-group">
         <%= form.label :state, "State (2-letter)" %>
-        <%= form.text_field :state, maxlength: 2, class: "form-control" %>
+        <%= form.text_field :state, value: person['state'], maxlength: 2, class: "form-control", placeholder: "ME" %>
       </div>
 
       <div class="form-group">
         <%= form.label :zip %>
-        <%= form.text_field :zip, class: "form-control" %>
+        <%= form.text_field :zip, value: person['zip'], class: "form-control" %>
       </div>
     </div>
   </div>
 
+  <div class="form-section">
+    <h3>Record Status</h3>
+    
+    <div class="form-group">
+      <%= form.label :active, "Record is Active" %>
+      <div class="checkbox-wrapper">
+        <%= form.check_box :active, checked: person['active'].nil? ? true : person['active'], class: "form-checkbox" %>
+        <span class="checkbox-label">Check if this person record is currently in use</span>
+      </div>
+      <small class="form-text">Inactive records are hidden from selection lists but remain in historical data</small>
+    </div>
+  </div>
+
   <div class="form-actions">
-    <%= form.submit class: "btn btn-primary" %>
-    <%= link_to "Cancel", person.persisted? ? person : people_path, class: "btn btn-secondary" %>
+    <%= form.submit person['person_id'] ? "Update Person" : "Create Person", class: "btn btn-primary" %>
+    <%= link_to "Cancel", person['person_id'] ? person_path(person['person_id']) : people_path, class: "btn btn-secondary" %>
   </div>
 <% end %>
+
+<style>
+.form-section {
+  margin-bottom: 2rem;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.form-section:last-of-type {
+  border-bottom: none;
+}
+
+.form-section h3 {
+  margin-bottom: 1.5rem;
+  color: #2c3e50;
+  font-size: 1.25rem;
+}
+
+.checkbox-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: #f8f9fa;
+  border-radius: 4px;
+}
+
+.checkbox-label {
+  font-weight: normal;
+  color: #495057;
+  margin: 0;
+}
+
+.form-checkbox {
+  width: 20px;
+  height: 20px;
+  cursor: pointer;
+}
+
+.form-text {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  color: #6c757d;
+}
+</style>

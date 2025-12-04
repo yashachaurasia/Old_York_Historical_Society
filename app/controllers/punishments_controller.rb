@@ -1,9 +1,15 @@
 class PunishmentsController < ApplicationController
-  before_action :set_punishment, only: [:show, :edit, :update, :destroy]
+  before_action :set_punishment, only: [:show, :edit, :update, :destroy, :toggle_active]
 
   def index
     authorize Punishment
-    @punishments = PunishmentService.find_all
+    # Add filters support
+    filters = {
+      active: params[:active],
+      search: params[:search]
+    }.compact
+    
+    @punishments = PunishmentService.find_all(filters)
   end
 
   def show
@@ -25,6 +31,8 @@ class PunishmentsController < ApplicationController
                   notice: 'Punishment was successfully created.'
     rescue => e
       flash.now[:alert] = "Error creating punishment: #{e.message}"
+      @punishment = punishment_params
+      @errors = [e.message]
       render :new, status: :unprocessable_entity
     end
   end
@@ -42,6 +50,7 @@ class PunishmentsController < ApplicationController
                   notice: 'Punishment was successfully updated.'
     rescue => e
       flash.now[:alert] = "Error updating punishment: #{e.message}"
+      @errors = [e.message]
       render :edit, status: :unprocessable_entity
     end
   end
@@ -57,6 +66,23 @@ class PunishmentsController < ApplicationController
     end
   end
 
+  # NEW: Toggle active status
+  def toggle_active
+    authorize Punishment
+    
+    begin
+      if @punishment['active']
+        PunishmentService.deactivate(@punishment['punishment_code'])
+        redirect_to punishment_path(@punishment['punishment_code']), notice: 'Punishment has been deactivated.'
+      else
+        PunishmentService.activate(@punishment['punishment_code'])
+        redirect_to punishment_path(@punishment['punishment_code']), notice: 'Punishment has been reactivated.'
+      end
+    rescue => e
+      redirect_to punishment_path(@punishment['punishment_code']), alert: "Error: #{e.message}"
+    end
+  end
+
   private
 
   def set_punishment
@@ -67,8 +93,9 @@ class PunishmentsController < ApplicationController
   end
 
   def punishment_params
+    # Add :active and :fine_amount to permitted params
     params.require(:punishment).permit(
-      :punishment_code, :description, :fine_amount
+      :punishment_code, :description, :active
     ).to_h.symbolize_keys
   end
 end

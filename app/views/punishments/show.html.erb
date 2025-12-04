@@ -1,11 +1,24 @@
 <div class="page-header">
-  <h1><%= @punishment.punishment_code %></h1>
-  <div class="actions">
-    <% if policy(@punishment).edit? %>
-      <%= link_to "Edit", edit_punishment_path(@punishment), class: "btn btn-secondary" %>
+  <h1>
+    <%= @punishment['punishment_code'] %>
+    <% if @punishment['active'] %>
+      <span class="badge badge-success">Active</span>
+    <% else %>
+      <span class="badge badge-secondary">Inactive</span>
     <% end %>
-    <% if policy(@punishment).destroy? %>
-      <%= link_to "Delete", @punishment, data: { turbo_method: :delete, turbo_confirm: "Are you sure?" }, class: "btn btn-danger" %>
+  </h1>
+  <div class="actions">
+    <% if policy(Punishment).edit? %>
+      <%= link_to "Edit", edit_punishment_path(@punishment['punishment_code']), class: "btn btn-secondary" %>
+      <%= link_to @punishment['active'] ? "Deactivate" : "Activate", 
+          toggle_active_punishment_path(@punishment['punishment_code']), 
+          data: { turbo_method: :patch, turbo_confirm: "Change punishment status?" },
+          class: "btn #{@punishment['active'] ? 'btn-warning' : 'btn-success'}" %>
+    <% end %>
+    <% if policy(Punishment).destroy? %>
+      <%= link_to "Delete", punishment_path(@punishment['punishment_code']), 
+          data: { turbo_method: :delete, turbo_confirm: "Delete permanently?" }, 
+          class: "btn btn-danger" %>
     <% end %>
     <%= link_to "Back to Punishments", punishments_path, class: "btn" %>
   </div>
@@ -15,13 +28,24 @@
   <h2>Punishment Details</h2>
   <dl class="details-grid">
     <dt>Code:</dt>
-    <dd><%= @punishment.punishment_code %></dd>
+    <dd><code><%= @punishment['punishment_code'] %></code></dd>
     
     <dt>Description:</dt>
-    <dd><%= @punishment.description %></dd>
+    <dd><%= @punishment['description'] %></dd>
     
-    <dt>Default Fine Amount:</dt>
-    <dd><%= @punishment.fine_amount ? number_to_currency(@punishment.fine_amount) : "Not specified" %></dd>
+    <dt>Status:</dt>
+    <dd>
+      <% if @punishment['active'] %>
+        <span class="badge badge-success">Active</span>
+        <small class="text-muted">This punishment type is currently in use</small>
+      <% else %>
+        <span class="badge badge-secondary">Inactive</span>
+        <small class="text-muted">This punishment type is no longer in use</small>
+      <% end %>
+    </dd>
+    
+    <dt>Total Judgements:</dt>
+    <dd><%= @punishment['judgement_count'] %></dd>
   </dl>
 </div>
 
@@ -41,11 +65,11 @@
       <tbody>
         <% @judgements.each do |judgement| %>
           <tr>
-            <td><%= link_to judgement.case_id, judgement.court_case %></td>
-            <td><%= judgement.verdict_by %></td>
-            <td><%= judgement.judgement_date&.strftime("%Y-%m-%d") || "-" %></td>
-            <td><%= number_to_currency(judgement.fine_amount) %></td>
-            <td><%= link_to "View", judgement, class: "btn-small" %></td>
+            <td><%= link_to judgement['case_id'], court_case_path(judgement['case_id']) %></td>
+            <td><%= judgement['verdict_by'] %></td>
+            <td><%= judgement['judgement_date']&.strftime("%Y-%m-%d") || "-" %></td>
+            <td><%= number_to_currency(judgement['fine_amount']) %></td>
+            <td><%= link_to "View Case", court_case_path(judgement['case_id']), class: "btn-small" %></td>
           </tr>
         <% end %>
       </tbody>
@@ -54,3 +78,59 @@
     <p class="empty-state">This punishment has not been used in any judgements yet.</p>
   <% end %>
 </div>
+
+<style>
+.badge {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin-left: 0.5rem;
+}
+
+.badge-success {
+  background: #28a745;
+  color: white;
+}
+
+.badge-secondary {
+  background: #6c757d;
+  color: white;
+}
+
+.text-muted {
+  color: #95a5a6;
+  font-style: italic;
+  font-size: 0.875rem;
+  display: block;
+  margin-top: 0.25rem;
+}
+
+code {
+  background: #ecf0f1;
+  padding: 0.25rem 0.5rem;
+  border-radius: 3px;
+  font-family: 'Courier New', monospace;
+  font-size: 0.9rem;
+  color: #2c3e50;
+}
+
+.btn-warning {
+  background: #ffc107;
+  color: #212529;
+}
+
+.btn-warning:hover {
+  background: #e0a800;
+}
+
+.btn-success {
+  background: #28a745;
+  color: white;
+}
+
+.btn-success:hover {
+  background: #218838;
+}
+</style>

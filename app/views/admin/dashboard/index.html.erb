@@ -1,0 +1,413 @@
+<!-- ===================================================================== -->
+<!-- app/views/admin/dashboard/index.html.erb -->
+<!-- ===================================================================== -->
+
+<div class="dashboard-header">
+  <h1>Admin Dashboard</h1>
+  <p class="subtitle">System Overview and Statistics</p>
+</div>
+
+<!-- Basic Record Counts -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon">👤</div>
+    <h3>People</h3>
+    <p class="stat-number"><%= @stats['people_count'] %></p>
+    <div class="stat-actions">
+      <%= link_to "View All", people_path, class: "btn-small" %>
+      <%= link_to "Create New", new_person_path, class: "btn-small btn-primary" %>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon">⚖️</div>
+    <h3>Courts</h3>
+    <p class="stat-number"><%= @stats['courts_count'] %></p>
+    <div class="stat-actions">
+      <%= link_to "View All", courts_path, class: "btn-small" %>
+      <%= link_to "Create New", new_court_path, class: "btn-small btn-primary" %>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon">📋</div>
+    <h3>Cases</h3>
+    <p class="stat-number"><%= @stats['cases_count'] %></p>
+    <div class="stat-actions">
+      <%= link_to "View All", court_cases_path, class: "btn-small" %>
+      <%= link_to "Create New", new_court_case_path, class: "btn-small btn-primary" %>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon">⚖️</div>
+    <h3>Judgements</h3>
+    <p class="stat-number"><%= @stats['judgements_count'] %></p>
+    <div class="stat-actions">
+      <%= link_to "View All", judgements_path, class: "btn-small" %>
+      <%= link_to "Create New", new_judgement_path, class: "btn-small btn-primary" %>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon">📜</div>
+    <h3>Accusations</h3>
+    <p class="stat-number"><%= @stats['accusations_count'] %></p>
+    <div class="stat-actions">
+      <%= link_to "View All", accusations_path, class: "btn-small" %>
+      <%= link_to "Create New", new_accusation_path, class: "btn-small btn-primary" %>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon">📖</div>
+    <h3>Citations</h3>
+    <p class="stat-number"><%= @stats['citations_count'] %></p>
+    <div class="stat-actions">
+      <%= link_to "View All", citations_path, class: "btn-small" %>
+      <%= link_to "Create New", new_citation_path, class: "btn-small btn-primary" %>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon">⚠️</div>
+    <h3>Punishments</h3>
+    <p class="stat-number"><%= @stats['punishments_count'] %></p>
+    <div class="stat-actions">
+      <%= link_to "View All", punishments_path, class: "btn-small" %>
+      <%= link_to "Create New", new_punishment_path, class: "btn-small btn-primary" %>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon">✓</div>
+    <h3>Verdicts</h3>
+    <p class="stat-number"><%= @stats['verdicts_count'] %></p>
+    <div class="stat-actions">
+      <%= link_to "View All", verdicts_path, class: "btn-small" %>
+      <%= link_to "Create New", new_verdict_path, class: "btn-small btn-primary" %>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon">👥</div>
+    <h3>Participations</h3>
+    <p class="stat-number"><%= @stats['participations_count'] %></p>
+    <div class="stat-actions">
+      <%= link_to "View All", participations_path, class: "btn-small" %>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon">🔗</div>
+    <h3>Relationships</h3>
+    <p class="stat-number"><%= @stats['relationships_count'] %></p>
+    <div class="stat-actions">
+      <%= link_to "View All", relationships_path, class: "btn-small" %>
+      <%= link_to "Create New", new_relationship_path, class: "btn-small btn-primary" %>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon">👨‍💼</div>
+    <h3>Users</h3>
+    <p class="stat-number"><%= @stats['users_count'] %></p>
+    <p class="stat-label">Total registered users</p>
+  </div>
+</div>
+
+<!-- Top Courts by Case Count -->
+<% if @top_courts && @top_courts.any? %>
+  <div class="details-card">
+    <h2>🏛️ Top Courts by Case Volume</h2>
+    <p class="card-subtitle">Courts with the highest number of cases</p>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Court Name</th>
+          <th>Location</th>
+          <th>Total Cases</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @top_courts.each do |court| %>
+          <tr>
+            <td><strong><%= court['name'] %></strong></td>
+            <td><%= court['city'] %>, <%= court['state'] %></td>
+            <td>
+              <span class="badge badge-primary"><%= court['case_count'] %> cases</span>
+            </td>
+            <td>
+              <%= link_to "View Details", court_path(court['court_id']), class: "btn-small" %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>
+
+<!-- Cases by Year Trend -->
+<% if @case_by_year && @case_by_year.any? %>
+  <div class="details-card">
+    <h2>📊 Historical Case Trends</h2>
+    <p class="card-subtitle">Number of cases filed per year</p>
+    
+    <div class="chart-container">
+      <table class="data-table trend-table">
+        <thead>
+          <tr>
+            <th>Year</th>
+            <th>Case Count</th>
+            <th>Visual</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% max_cases = @case_by_year.map { |s| s['case_count'] }.max %>
+          <% @case_by_year.each do |stat| %>
+            <tr>
+              <td><strong><%= stat['year'] %></strong></td>
+              <td><%= stat['case_count'] %></td>
+              <td>
+                <div class="bar-chart">
+                  <div class="bar" style="width: <%= (stat['case_count'].to_f / max_cases * 100).round %>%">
+                    <%= stat['case_count'] %>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+<% end %>
+
+<!-- Most Active People (if implemented) -->
+<% if @most_active_people && @most_active_people.any? %>
+  <div class="details-card">
+    <h2>👥 Most Active Individuals</h2>
+    <p class="card-subtitle">People with the most court case participations</p>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Location</th>
+          <th>Total Cases</th>
+          <th>As Defendant</th>
+          <th>As Witness</th>
+          <th>Total Fees</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @most_active_people.each do |person| %>
+          <tr>
+            <td><strong><%= person['full_name'] %></strong></td>
+            <td><%= person['city'] %>, <%= person['state'] %></td>
+            <td>
+              <span class="badge badge-info">
+                <%= person['total_case_count'] %> cases
+              </span>
+            </td>
+            <td>
+              <span class="badge badge-warning">
+                <%= person['defendant_count'] %>
+              </span>
+            </td>
+            <td>
+              <span class="badge badge-secondary">
+                <%= person['witness_count'] %>
+              </span>
+            </td>
+            <td>
+              <%= number_to_currency(person['total_fees']) %>
+            </td>
+            <td>
+              <%= link_to "View Profile", person_path(person['person_id']), class: "btn-small" %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>
+
+<!-- Quick Actions Panel -->
+<div class="details-card">
+  <h2>⚡ Quick Actions</h2>
+  <div class="quick-actions-grid">
+    <div class="action-card">
+      <h4>Add New Records</h4>
+      <div class="action-buttons">
+        <%= link_to "New Person", new_person_path, class: "btn btn-primary" %>
+        <%= link_to "New Case", new_court_case_path, class: "btn btn-primary" %>
+        <%= link_to "New Court", new_court_path, class: "btn btn-primary" %>
+      </div>
+    </div>
+    
+    <div class="action-card">
+      <h4>Browse Records</h4>
+      <div class="action-buttons">
+        <%= link_to "All People", people_path, class: "btn btn-secondary" %>
+        <%= link_to "All Cases", court_cases_path, class: "btn btn-secondary" %>
+        <%= link_to "All Courts", courts_path, class: "btn btn-secondary" %>
+      </div>
+    </div>
+    
+    <div class="action-card">
+      <h4>Reference Data</h4>
+      <div class="action-buttons">
+        <%= link_to "Accusations", accusations_path, class: "btn btn-secondary" %>
+        <%= link_to "Punishments", punishments_path, class: "btn btn-secondary" %>
+        <%= link_to "Verdicts", verdicts_path, class: "btn btn-secondary" %>
+      </div>
+    </div>
+    
+    <div class="action-card">
+      <h4>Relationships</h4>
+      <div class="action-buttons">
+        <%= link_to "Participations", participations_path, class: "btn btn-secondary" %>
+        <%= link_to "Relationships", relationships_path, class: "btn btn-secondary" %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Custom CSS for Dashboard -->
+<style>
+.dashboard-header {
+  text-align: center;
+  margin-bottom: 3rem;
+}
+
+.dashboard-header h1 {
+  font-size: 2.5rem;
+  color: #2c3e50;
+  margin-bottom: 0.5rem;
+}
+
+.subtitle {
+  color: #7f8c8d;
+  font-size: 1.1rem;
+}
+
+.card-subtitle {
+  color: #7f8c8d;
+  margin-bottom: 1.5rem;
+  font-style: italic;
+}
+
+.stat-card {
+  position: relative;
+  overflow: visible;
+}
+
+.stat-icon {
+  font-size: 2.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.stat-actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+  margin-top: 1rem;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.badge-primary {
+  background: #3498db;
+  color: white;
+}
+
+.badge-info {
+  background: #17a2b8;
+  color: white;
+}
+
+.badge-warning {
+  background: #f39c12;
+  color: white;
+}
+
+.badge-secondary {
+  background: #95a5a6;
+  color: white;
+}
+
+.chart-container {
+  margin-top: 1rem;
+}
+
+.trend-table tbody td {
+  padding: 0.75rem 1rem;
+}
+
+.bar-chart {
+  width: 100%;
+  background: #ecf0f1;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.bar {
+  background: linear-gradient(90deg, #3498db, #2980b9);
+  color: white;
+  padding: 0.5rem;
+  text-align: right;
+  font-weight: bold;
+  border-radius: 4px;
+  min-width: 50px;
+  transition: width 0.3s ease;
+}
+
+.quick-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1.5rem;
+  margin-top: 1rem;
+}
+
+.action-card {
+  background: #f8f9fa;
+  padding: 1.5rem;
+  border-radius: 8px;
+  border: 1px solid #e9ecef;
+}
+
+.action-card h4 {
+  margin-bottom: 1rem;
+  color: #495057;
+  font-size: 1.1rem;
+}
+
+.action-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.action-buttons .btn {
+  width: 100%;
+  text-align: center;
+}
+
+@media (max-width: 768px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .quick-actions-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

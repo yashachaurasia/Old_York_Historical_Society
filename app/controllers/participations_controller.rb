@@ -27,8 +27,21 @@ class ParticipationsController < ApplicationController
     authorize Participation
     
     begin
-      ParticipationService.create(participation_params)
-      redirect_to participations_url, notice: 'Participation was successfully created.'
+      result = CourtCaseService.add_case_participation(
+        participation_params[:case_id],
+        participation_params[:person_id],
+        participation_params[:participant_type],
+        participation_params[:proxy] || false
+      )
+      
+      if result[:success]
+        redirect_to participations_url, notice: result[:message]
+      else
+        flash.now[:alert] = result[:message]
+        @people = PersonService.find_all
+        @court_cases = CourtCaseService.find_all
+        render :new, status: :unprocessable_entity
+      end
     rescue => e
       flash.now[:alert] = "Error creating participation: #{e.message}"
       @people = PersonService.find_all

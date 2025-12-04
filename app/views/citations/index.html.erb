@@ -5,9 +5,35 @@
   <% end %>
 </div>
 
+<!-- Search/Filter Form -->
+<div class="filter-card">
+  <%= form_with url: citations_path, method: :get, local: true do |f| %>
+    <div class="form-row">
+      <div class="form-group">
+        <%= f.label :search, "Search" %>
+        <%= f.text_field :search, value: params[:search], class: "form-control", placeholder: "Search code or description" %>
+      </div>
+      
+      <div class="form-group">
+        <%= f.label :active, "Status" %>
+        <%= f.select :active, 
+            options_for_select([['All Citations', ''], ['Active Only', 'true'], ['Inactive Only', 'false']], params[:active]),
+            {}, 
+            class: "form-control" %>
+      </div>
+      
+      <div class="form-group">
+        <%= f.submit "Filter", class: "btn btn-secondary" %>
+        <%= link_to "Clear", citations_path, class: "btn" %>
+      </div>
+    </div>
+  <% end %>
+</div>
+
 <table class="data-table">
   <thead>
     <tr>
+      <th>Status</th>
       <th>Code</th>
       <th>Description</th>
       <th>Cases</th>
@@ -16,20 +42,93 @@
   </thead>
   <tbody>
     <% @citations.each do |citation| %>
-      <tr>
-        <td><%= citation.citation_code %></td>
-        <td><%= truncate(citation.description, length: 100) %></td>
-        <td><%= citation.case_citations.count %></td>
-        <td class="actions">
-          <%= link_to "View", citation, class: "btn-small" %>
-          <% if policy(citation).edit? %>
-            <%= link_to "Edit", edit_citation_path(citation), class: "btn-small btn-secondary" %>
+      <tr class="<%= citation['active'] ? '' : 'inactive-row' %>">
+        <td>
+          <% if citation['active'] %>
+            <span class="badge badge-success">Active</span>
+          <% else %>
+            <span class="badge badge-secondary">Inactive</span>
           <% end %>
-          <% if policy(citation).destroy? %>
-            <%= link_to "Delete", citation, data: { turbo_method: :delete, turbo_confirm: "Delete?" }, class: "btn-small btn-danger" %>
+        </td>
+        <td><code><%= citation['citation_code'] %></code></td>
+        <td><%= truncate(citation['description'], length: 100) %></td>
+        <td><%= citation['case_count'] %></td>
+        <td class="actions">
+          <%= link_to "View", citation_path(citation['citation_code']), class: "btn-small" %>
+          <% if policy(Citation).edit? %>
+            <%= link_to "Edit", edit_citation_path(citation['citation_code']), class: "btn-small btn-secondary" %>
+            <%= link_to citation['active'] ? "Deactivate" : "Activate", 
+                toggle_active_citation_path(citation['citation_code']), 
+                data: { turbo_method: :patch, turbo_confirm: "Change citation status?" },
+                class: "btn-small #{citation['active'] ? 'btn-warning' : 'btn-success'}" %>
+          <% end %>
+          <% if policy(Citation).destroy? %>
+            <%= link_to "Delete", citation_path(citation['citation_code']), 
+                data: { turbo_method: :delete, turbo_confirm: "Delete permanently?" }, 
+                class: "btn-small btn-danger" %>
           <% end %>
         </td>
       </tr>
     <% end %>
   </tbody>
 </table>
+
+<style>
+.filter-card {
+  background: white;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.inactive-row {
+  opacity: 0.6;
+  background-color: #f8f9fa;
+}
+
+code {
+  background: #ecf0f1;
+  padding: 0.25rem 0.5rem;
+  border-radius: 3px;
+  font-family: 'Courier New', monospace;
+  font-size: 0.9rem;
+  color: #2c3e50;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.badge-success {
+  background: #28a745;
+  color: white;
+}
+
+.badge-secondary {
+  background: #6c757d;
+  color: white;
+}
+
+.btn-warning {
+  background: #ffc107;
+  color: #212529;
+}
+
+.btn-warning:hover {
+  background: #e0a800;
+}
+
+.btn-success {
+  background: #28a745;
+  color: white;
+}
+
+.btn-success:hover {
+  background: #218838;
+}
+</style>

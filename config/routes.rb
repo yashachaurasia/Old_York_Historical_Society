@@ -10,15 +10,6 @@ Rails.application.routes.draw do
     get 'dashboard', to: 'dashboard#index'
   end
   
-  # Main resources with full CRUD
-  resources :people
-  resources :courts
-  resources :court_cases, path: 'cases'
-  resources :judgements
-  resources :accusations
-  resources :citations
-  resources :punishments
-  resources :verdicts
   
   # Association tables with composite keys
   # Participations
@@ -60,7 +51,47 @@ Rails.application.routes.draw do
       delete ':case_id/:citation_code', to: 'case_citations#destroy', as: 'destroy'
     end
   end
-  
+
+  # Main resources with full CRUD
+  resources :courts do
+    member do
+      patch :toggle_active
+    end
+  end
+
+  resources :accusations do
+    member do
+      patch :toggle_active
+    end
+  end
+
+  resources :citations do
+    member do
+      patch :toggle_active
+    end
+  end
+
+  resources :people do
+    member do
+      patch :toggle_active
+    end
+  end
+
+  resources :court_cases, path: 'cases'
+  resources :judgements
+
+  resources :punishments do
+    member do
+      patch :toggle_active
+    end
+  end
+
+  resources :verdicts do
+    member do
+      patch :toggle_active
+    end
+  end
+
   # Health check endpoint
   get '/health', to: proc { [200, {}, ['OK']] }
 end

@@ -20,7 +20,18 @@ class CourtService < ApplicationService
       params[:city] = filters[:city]
     end
 
-    sql += " GROUP BY c.court_id ORDER BY c.state, c.city, c.name"
+    if filters[:court_code].present?
+      sql += " AND c.court_code = :court_code"
+      params[:court_code] = filters[:court_code]
+    end
+
+    if filters[:active].present?
+      sql += " AND c.active = :active"
+      params[:active] = filters[:active] == 'true' || filters[:active] == true
+    end
+
+    sql += " GROUP BY c.court_id, c.name, c.city, c.state, c.county, c.court_code, c.active"
+    sql += " ORDER BY c.active DESC, c.state, c.city, c.name"
 
     execute_query(sql, params)
   end
@@ -33,8 +44,8 @@ class CourtService < ApplicationService
 
   def self.create(attributes)
     sql = <<-SQL
-      INSERT INTO court (name, city, state, county)
-      VALUES (:name, :city, :state, :county)
+      INSERT INTO court (name, city, state, county, court_code, active)
+      VALUES (:name, :city, :state, :county, :court_code, :active)
     SQL
 
     with_transaction do
@@ -42,7 +53,9 @@ class CourtService < ApplicationService
         name: attributes[:name] || 'UNKNOWN',
         city: attributes[:city] || 'UNKNOWN',
         state: attributes[:state] || 'UNKNOWN',
-        county: attributes[:county] || 'UNKNOWN'
+        county: attributes[:county] || 'UNKNOWN',
+        court_code: attributes[:court_code],
+        active: attributes[:active].nil? ? true : attributes[:active]
       })
       last_id_result = execute_query("SELECT LAST_INSERT_ID() as id")
       last_id_result.first['id']
@@ -55,7 +68,9 @@ class CourtService < ApplicationService
       SET name = :name,
           city = :city,
           state = :state,
-          county = :county
+          county = :county,
+          court_code = :court_code,
+          active = :active
       WHERE court_id = :court_id
     SQL
 
@@ -64,12 +79,26 @@ class CourtService < ApplicationService
       name: attributes[:name],
       city: attributes[:city],
       state: attributes[:state],
-      county: attributes[:county]
+      county: attributes[:county],
+      court_code: attributes[:court_code],
+      active: attributes[:active]
     })
   end
 
   def self.delete(court_id)
     sql = "DELETE FROM court WHERE court_id = :court_id"
+    execute_command(sql, { court_id: court_id })
+  end
+
+  # Soft delete - mark as inactive instead of deleting
+  def self.deactivate(court_id)
+    sql = "UPDATE court SET active = FALSE WHERE court_id = :court_id"
+    execute_command(sql, { court_id: court_id })
+  end
+
+  # Reactivate a court
+  def self.activate(court_id)
+    sql = "UPDATE court SET active = TRUE WHERE court_id = :court_id"
     execute_command(sql, { court_id: court_id })
   end
 
@@ -82,5 +111,20 @@ class CourtService < ApplicationService
     SQL
 
     execute_query(sql, { court_id: court_id })
+  end
+
+  # Get only active courts
+  def self.find_active
+    sql = <<-SQL
+      SELECT c.*,
+             COUNT(DISTINCT cc.case_id) as case_count
+      FROM court c
+      LEFT JOIN courtCase cc ON c.court_id = cc.court_id
+      WHERE c.active = TRUE
+      GROUP BY c.court_id, c.name, c.city, c.state, c.county, c.court_code, c.active
+      ORDER BY c.state, c.city, c.name
+    SQL
+
+    execute_query(sql, {})
   end
 end

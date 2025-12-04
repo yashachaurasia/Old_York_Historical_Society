@@ -1,9 +1,15 @@
 class AccusationsController < ApplicationController
-  before_action :set_accusation, only: [:show, :edit, :update, :destroy]
+  before_action :set_accusation, only: [:show, :edit, :update, :destroy, :toggle_active]
 
   def index
     authorize Accusation
-    @accusations = AccusationService.find_all
+    # Add filters support
+    filters = {
+      active: params[:active],
+      search: params[:search]
+    }.compact
+    
+    @accusations = AccusationService.find_all(filters)
   end
 
   def show
@@ -25,6 +31,8 @@ class AccusationsController < ApplicationController
                   notice: 'Accusation was successfully created.'
     rescue => e
       flash.now[:alert] = "Error creating accusation: #{e.message}"
+      @accusation = accusation_params
+      @errors = [e.message]
       render :new, status: :unprocessable_entity
     end
   end
@@ -42,6 +50,7 @@ class AccusationsController < ApplicationController
                   notice: 'Accusation was successfully updated.'
     rescue => e
       flash.now[:alert] = "Error updating accusation: #{e.message}"
+      @errors = [e.message]
       render :edit, status: :unprocessable_entity
     end
   end
@@ -57,6 +66,23 @@ class AccusationsController < ApplicationController
     end
   end
 
+  # NEW: Toggle active status
+  def toggle_active
+    authorize Accusation
+    
+    begin
+      if @accusation['active']
+        AccusationService.deactivate(@accusation['accusation_code'])
+        redirect_to accusation_path(@accusation['accusation_code']), notice: 'Accusation has been deactivated.'
+      else
+        AccusationService.activate(@accusation['accusation_code'])
+        redirect_to accusation_path(@accusation['accusation_code']), notice: 'Accusation has been reactivated.'
+      end
+    rescue => e
+      redirect_to accusation_path(@accusation['accusation_code']), alert: "Error: #{e.message}"
+    end
+  end
+
   private
 
   def set_accusation
@@ -67,6 +93,7 @@ class AccusationsController < ApplicationController
   end
 
   def accusation_params
-    params.require(:accusation).permit(:accusation_code, :description).to_h.symbolize_keys
+    # Add :active to permitted params
+    params.require(:accusation).permit(:accusation_code, :description, :active).to_h.symbolize_keys
   end
 end

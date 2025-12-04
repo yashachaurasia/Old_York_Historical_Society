@@ -1,11 +1,25 @@
+<!-- app/views/people/show.html.erb - WITH active FIELD -->
 <div class="page-header">
-  <h1>Person Details</h1>
-  <div class="actions">
-    <% if policy(@person).edit? %>
-      <%= link_to "Edit", edit_person_path(@person), class: "btn btn-secondary" %>
+  <h1>
+    Person Details
+    <% if @person['active'] %>
+      <span class="badge badge-success">Active</span>
+    <% else %>
+      <span class="badge badge-secondary">Inactive</span>
     <% end %>
-    <% if policy(@person).destroy? %>
-      <%= link_to "Delete", @person, data: { turbo_method: :delete, turbo_confirm: "Are you sure?" }, class: "btn btn-danger" %>
+  </h1>
+  <div class="actions">
+    <% if policy(Person).edit? %>
+      <%= link_to "Edit", edit_person_path(@person['person_id']), class: "btn btn-secondary" %>
+      <%= link_to @person['active'] ? "Deactivate Record" : "Activate Record", 
+          toggle_active_person_path(@person['person_id']), 
+          data: { turbo_method: :patch, turbo_confirm: "Change person record status?" },
+          class: "btn #{@person['active'] ? 'btn-warning' : 'btn-success'}" %>
+    <% end %>
+    <% if policy(Person).destroy? %>
+      <%= link_to "Delete", person_path(@person['person_id']), 
+          data: { turbo_method: :delete, turbo_confirm: "Delete permanently?" }, 
+          class: "btn btn-danger" %>
     <% end %>
     <%= link_to "Back to List", people_path, class: "btn" %>
   </div>
@@ -15,59 +29,126 @@
   <h2>Personal Information</h2>
   <dl class="details-grid">
     <dt>Full Name:</dt>
-    <dd><%= [(@person.title unless @person.title == 'NA'), @person.first_name, @person.middle_name, @person.last_name, (@person.suffix unless @person.suffix == 'NA')].compact.join(' ') %></dd>
+    <dd>
+      <%= [@person['title'], @person['first_name'], @person['middle_name'], @person['last_name'], @person['suffix']]
+          .reject { |x| x.blank? || ['UNKNOWN', 'NA'].include?(x) }
+          .join(' ') %>
+    </dd>
     
-    <% if @person.alias.present? && @person.alias != 'NA' %>
+    <% if @person['alias'].present? && @person['alias'] != 'NA' && @person['alias'] != 'UNKNOWN' %>
       <dt>Alias:</dt>
-      <dd><%= @person.alias %></dd>
+      <dd><%= @person['alias'] %></dd>
     <% end %>
     
     <dt>Age:</dt>
-    <dd><%= @person.age || "Unknown" %></dd>
+    <dd>
+      <%# Using stored function fn_GetPersonAge %>
+      <%= person_age(@person_stats) %> years old
+      <% if @person_stats['calculated_age'] != @person['age'] && @person['age'].present? %>
+        <small class="text-muted">(Database age: <%= @person['age'] %>)</small>
+      <% end %>
+    </dd>
     
     <dt>Date of Birth:</dt>
-    <dd><%= @person.date_of_birth&.strftime("%B %d, %Y") || "Unknown" %></dd>
+    <dd><%= @person['date_of_birth']&.strftime("%B %d, %Y") || "Unknown" %></dd>
     
     <dt>Deceased:</dt>
-    <dd><%= @person.deceased ? "Yes" : "No" %></dd>
+    <dd><%= @person['deceased'] ? "Yes" : "No" %></dd>
     
-    <% if @person.date_of_death %>
+    <% if @person['date_of_death'] %>
       <dt>Date of Death:</dt>
-      <dd><%= @person.date_of_death.strftime("%B %d, %Y") %></dd>
+      <dd><%= @person['date_of_death'].strftime("%B %d, %Y") %></dd>
     <% end %>
+    
+    <dt>Record Status:</dt>
+    <dd>
+      <% if @person['active'] %>
+        <span class="badge badge-success">Active</span>
+        <small class="text-muted">This record is currently in use</small>
+      <% else %>
+        <span class="badge badge-secondary">Inactive</span>
+        <small class="text-muted">This record has been deactivated</small>
+      <% end %>
+    </dd>
   </dl>
 </div>
 
 <div class="details-card">
   <h2>Address</h2>
   <p>
-    <%= [@person.street, @person.unit, @person.city, @person.county, @person.state, @person.zip]
+    <%= [@person['street'], @person['unit'], @person['city'], @person['county'], @person['state'], @person['zip']]
         .reject { |x| x.blank? || x == 'UNKNOWN' }
         .join(", ") %>
   </p>
 </div>
 
+<%# Statistics Card - Using Stored Functions %>
 <div class="details-card">
-  <h2>Court Case Participations</h2>
-  <% if @person.participations.any? %>
+  <h2>Case Statistics</h2>
+  <div class="stats-grid-small">
+    <div class="stat-item">
+      <dt>Total Cases:</dt>
+      <dd class="stat-value"><%= @person_stats['total_case_count'] %></dd>
+    </div>
+    
+    <div class="stat-item">
+      <dt>As Defendant:</dt>
+      <dd class="stat-value"><%= @person_stats['defendant_case_count'] %></dd>
+    </div>
+    
+    <div class="stat-item">
+      <dt>Total Court Fees:</dt>
+      <dd class="stat-value"><%= number_to_currency(@person_stats['total_court_fees']) %></dd>
+    </div>
+    
+    <div class="stat-item">
+      <dt>As Witness:</dt>
+      <dd class="stat-value"><%= person_case_count(@person['person_id'], 'witness') %></dd>
+    </div>
+    
+    <div class="stat-item">
+      <dt>As Complainant:</dt>
+      <dd class="stat-value"><%= person_case_count(@person['person_id'], 'complainant') %></dd>
+    </div>
+  </div>
+</div>
+
+<%# Case History - Using Stored Procedure sp_GetPersonHistory %>
+<div class="details-card">
+  <h2>Court Case History</h2>
+  <% if @case_history.any? %>
     <table class="data-table">
       <thead>
         <tr>
           <th>Case ID</th>
+          <th>Court</th>
           <th>Role</th>
           <th>Date</th>
-          <th>Court</th>
+          <th>Verdict</th>
+          <th>Proxy</th>
           <th>Actions</th>
         </tr>
       </thead>
       <tbody>
-        <% @person.participations.includes(:court_case).each do |participation| %>
+        <% @case_history.each do |history| %>
           <tr>
-            <td><%= participation.court_case.case_id %></td>
-            <td><%= participation.participant_type.titleize %></td>
-            <td><%= participation.court_case.case_created_date.strftime("%Y-%m-%d") %></td>
-            <td><%= participation.court_case.court.name %></td>
-            <td><%= link_to "View Case", participation.court_case, class: "btn-small" %></td>
+            <td><%= history['case_id'] %></td>
+            <td>
+              <%= history['court_name'] %><br>
+              <small><%= history['court_city'] %>, <%= history['court_state'] %></small>
+            </td>
+            <td><%= history['participant_type'].titleize %></td>
+            <td><%= history['case_created_date'].strftime("%Y-%m-%d") %></td>
+            <td>
+              <% if history['verdict_name'] %>
+                <%= history['verdict_name'] %>
+                <small>(<%= history['verdict_category'] %>)</small>
+              <% else %>
+                <span class="text-muted">Pending</span>
+              <% end %>
+            </td>
+            <td><%= history['proxy'] ? "Yes" : "No" %></td>
+            <td><%= link_to "View Case", court_case_path(history['case_id']), class: "btn-small" %></td>
           </tr>
         <% end %>
       </tbody>
@@ -76,3 +157,76 @@
     <p class="empty-state">No court case participations found.</p>
   <% end %>
 </div>
+
+<style>
+.badge {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin-left: 0.5rem;
+}
+
+.badge-success {
+  background: #28a745;
+  color: white;
+}
+
+.badge-secondary {
+  background: #6c757d;
+  color: white;
+}
+
+.text-muted {
+  color: #95a5a6;
+  font-style: italic;
+  font-size: 0.875rem;
+  display: block;
+  margin-top: 0.25rem;
+}
+
+.btn-warning {
+  background: #ffc107;
+  color: #212529;
+}
+
+.btn-warning:hover {
+  background: #e0a800;
+}
+
+.btn-success {
+  background: #28a745;
+  color: white;
+}
+
+.btn-success:hover {
+  background: #218838;
+}
+
+.stats-grid-small {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.stat-item {
+  padding: 1rem;
+  background: #f8f9fa;
+  border-radius: 4px;
+  text-align: center;
+}
+
+.stat-item dt {
+  font-size: 0.875rem;
+  color: #6c757d;
+  margin-bottom: 0.5rem;
+}
+
+.stat-item .stat-value {
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: #495057;
+}
+</style>

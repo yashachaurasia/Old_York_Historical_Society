@@ -1,3 +1,4 @@
+<!-- app/views/verdicts/index.html.erb - COMPLETE FIX -->
 <div class="page-header">
   <h1>Verdicts</h1>
   <% if policy(Verdict).new? %>
@@ -5,33 +6,172 @@
   <% end %>
 </div>
 
-<table class="data-table">
-  <thead>
-    <tr>
-      <th>Code</th>
-      <th>Name</th>
-      <th>Category</th>
-      <th>Used in Judgements</th>
-      <th>Actions</th>
-    </tr>
-  </thead>
-  <tbody>
-    <% @verdicts.each do |verdict| %>
+<!-- Search/Filter Form -->
+<div class="filter-card">
+  <%= form_with url: verdicts_path, method: :get, local: true do |f| %>
+    <div class="form-row">
+      <div class="form-group">
+        <%= f.label :search, "Search" %>
+        <%= f.text_field :search, value: params[:search], class: "form-control", placeholder: "Search code, name, or category" %>
+      </div>
+      
+      <div class="form-group">
+        <%= f.label :active, "Status" %>
+        <%= f.select :active, 
+            options_for_select([['All Verdicts', ''], ['Active Only', 'true'], ['Inactive Only', 'false']], params[:active]),
+            {}, 
+            class: "form-control" %>
+      </div>
+      
+      <div class="form-group">
+        <%= f.submit "Filter", class: "btn btn-secondary" %>
+        <%= link_to "Clear", verdicts_path, class: "btn" %>
+      </div>
+    </div>
+  <% end %>
+</div>
+
+<div style="overflow-x: auto;">
+  <table class="data-table" style="table-layout: fixed; width: 100%; min-width: 1200px;">
+    <thead>
       <tr>
-        <td><%= verdict.verdict_code %></td>
-        <td><%= verdict.name %></td>
-        <td><%= verdict.category %></td>
-        <td><%= verdict.judgements.count %></td>
-        <td class="actions">
-          <%= link_to "View", verdict, class: "btn-small" %>
-          <% if policy(verdict).edit? %>
-            <%= link_to "Edit", edit_verdict_path(verdict), class: "btn-small btn-secondary" %>
-          <% end %>
-          <% if policy(verdict).destroy? %>
-            <%= link_to "Delete", verdict, data: { turbo_method: :delete, turbo_confirm: "Delete?" }, class: "btn-small btn-danger" %>
-          <% end %>
-        </td>
+        <th style="width: 90px;">Status</th>
+        <th style="width: 120px;">Code</th>
+        <th style="width: 200px;">Name</th>
+        <th style="width: 150px;">Category</th>
+        <th style="width: 80px;">Used in Judgements</th>
+        <th style="width: 460px;">Actions</th>
       </tr>
-    <% end %>
-  </tbody>
-</table>
+    </thead>
+    <tbody>
+      <% @verdicts.each do |verdict| %>
+        <tr class="<%= verdict['active'] ? '' : 'inactive-row' %>">
+          <td>
+            <% if verdict['active'] %>
+              <span class="badge badge-success">Active</span>
+            <% else %>
+              <span class="badge badge-secondary">Inactive</span>
+            <% end %>
+          </td>
+          <td><code><%= verdict['verdict_code'] %></code></td>
+          <td><%= verdict['name'] %></td>
+          <td><%= verdict['category'] || 'Not specified' %></td>
+          <td><%= verdict['judgement_count'] %></td>
+          <td>
+            <div class="button-toolbar">
+              <%= link_to "View", verdict_path(verdict['verdict_code']), class: "btn-small" %>
+              <% if policy(Verdict).edit? %>
+                <%= link_to "Edit", edit_verdict_path(verdict['verdict_code']), class: "btn-small btn-secondary" %>
+                <%= button_to verdict['active'] ? "Deactivate" : "Activate", 
+                    toggle_active_verdict_path(verdict['verdict_code']), 
+                    method: :patch,
+                    data: { turbo_confirm: "Change verdict status?" },
+                    form: { style: "display: inline-block; margin: 0;" },
+                    class: "btn-small #{verdict['active'] ? 'btn-warning' : 'btn-success'}" %>
+              <% end %>
+              <% if policy(Verdict).destroy? %>
+                <%= button_to "Delete", verdict_path(verdict['verdict_code']), 
+                    method: :delete,
+                    data: { turbo_confirm: "Delete permanently?" },
+                    form: { style: "display: inline-block; margin: 0;" },
+                    class: "btn-small btn-danger" %>
+              <% end %>
+            </div>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>
+
+<style>
+.filter-card {
+  background: white;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.inactive-row {
+  opacity: 0.6;
+  background-color: #f8f9fa;
+}
+
+code {
+  background: #ecf0f1;
+  padding: 0.25rem 0.5rem;
+  border-radius: 3px;
+  font-family: 'Courier New', monospace;
+  font-size: 0.9rem;
+  color: #2c3e50;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.badge-success {
+  background: #28a745;
+  color: white;
+}
+
+.badge-secondary {
+  background: #6c757d;
+  color: white;
+}
+
+.btn-small {
+  font-size: 0.85rem;
+  padding: 0.4rem 0.7rem;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.3s;
+  text-decoration: none;
+  display: inline-block;
+  background: #ecf0f1;
+  color: #2c3e50;
+  white-space: nowrap;
+}
+
+.btn-warning {
+  background: #ffc107;
+  color: #212529;
+}
+
+.btn-warning:hover {
+  background: #e0a800;
+}
+
+.btn-success {
+  background: #28a745;
+  color: white;
+}
+
+.btn-success:hover {
+  background: #218838;
+}
+
+.btn-danger {
+  background: #e74c3c;
+  color: white;
+}
+
+.btn-danger:hover {
+  background: #c0392b;
+}
+
+.btn-secondary {
+  background: #95a5a6;
+  color: white;
+}
+
+.btn-secondary:hover {
+  background: #7f8c8d;
+}
+</style>

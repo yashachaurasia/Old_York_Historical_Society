@@ -29,6 +29,8 @@ class CourtsController < ApplicationController
       redirect_to court_path(court_id), notice: 'Court was successfully created.'
     rescue => e
       flash.now[:alert] = "Error creating court: #{e.message}"
+      @court = court_params
+      @errors = [e.message]
       render :new, status: :unprocessable_entity
     end
   end

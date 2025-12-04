@@ -1,54 +1,143 @@
 class VerdictService < ApplicationService
-  def self.find_all
+  def self.find_all(filters = {})
     sql = <<-SQL
       SELECT v.*,
-             COUNT(DISTINCT j.case_id) as judgement_count
+            COUNT(DISTINCT j.case_id) as judgement_count
       FROM verdict v
       LEFT JOIN judgement j ON v.verdict_code = j.verdict_code
-      GROUP BY v.verdict_code
-      ORDER BY v.verdict_code
+      WHERE 1=1
     SQL
 
-    execute_query(sql)
+    params = {}
+
+    if filters[:active].present?
+      sql += " AND v.active = :active"
+      params[:active] = filters[:active] == 'true' || filters[:active] == true
+    end
+
+    if filters[:search].present?
+      sql += " AND (v.verdict_code LIKE :search OR v.name LIKE :search OR v.category LIKE :search)"
+      params[:search] = "%#{filters[:search]}%"
+    end
+
+    sql += " GROUP BY v.verdict_code, v.name, v.category, v.active"
+    sql += " ORDER BY v.active DESC, v.verdict_code"
+
+    results = execute_query(sql, params)
+    
+    # Convert MySQL TINYINT to Ruby boolean for all results
+    results.each do |verdict|
+      verdict['active'] = verdict['active'] == 1 || verdict['active'] == true
+    end
+    
+    results
   end
 
   def self.find_by_code(verdict_code)
-    sql = "SELECT * FROM verdict WHERE verdict_code = :code LIMIT 1"
+    sql = <<-SQL
+      SELECT v.*,
+            COUNT(DISTINCT j.case_id) as judgement_count
+      FROM verdict v
+      LEFT JOIN judgement j ON v.verdict_code = j.verdict_code
+      WHERE v.verdict_code = :code
+      GROUP BY v.verdict_code, v.name, v.category, v.active
+      LIMIT 1
+    SQL
+    
     result = execute_query(sql, { code: verdict_code })
-    result.first
+    verdict = result.first
+    
+    # Convert MySQL TINYINT to Ruby boolean
+    if verdict
+      verdict['active'] = verdict['active'] == 1 || verdict['active'] == true
+    end
+    
+    verdict
   end
 
   def self.create(attributes)
     sql = <<-SQL
-      INSERT INTO verdict (verdict_code, name, category)
-      VALUES (:verdict_code, :name, :category)
+      INSERT INTO verdict (verdict_code, name, category, active)
+      VALUES (:verdict_code, :name, :category, :active)
     SQL
 
     execute_command(sql, {
       verdict_code: attributes[:verdict_code],
       name: attributes[:name] || 'UNKNOWN',
-      category: attributes[:category] || 'UNKNOWN'
+      category: attributes[:category] || 'UNKNOWN',
+      active: attributes[:active].nil? ? true : attributes[:active]
     })
   end
 
-  def self.update(verdict_code, attributes)
-    sql = <<-SQL
-      UPDATE verdict
-      SET name = :name,
-          category = :category
-      WHERE verdict_code = :verdict_code
-    SQL
+  def self.update(original_verdict_code, attributes)
+    # If verdict_code is being changed, we need to update it
+    if attributes[:verdict_code] && attributes[:verdict_code] != original_verdict_code
+      # Update with CASCADE will update all related judgements
+      sql = <<-SQL
+        UPDATE verdict
+        SET verdict_code = :new_verdict_code,
+            name = :name,
+            category = :category,
+            active = :active
+        WHERE verdict_code = :original_verdict_code
+      SQL
 
-    execute_command(sql, {
-      verdict_code: verdict_code,
-      name: attributes[:name],
-      category: attributes[:category]
-    })
+      execute_command(sql, {
+        original_verdict_code: original_verdict_code,
+        new_verdict_code: attributes[:verdict_code],
+        name: attributes[:name],
+        category: attributes[:category],
+        active: attributes[:active]
+      })
+    else
+      # Normal update without changing code
+      sql = <<-SQL
+        UPDATE verdict
+        SET name = :name,
+            category = :category,
+            active = :active
+        WHERE verdict_code = :verdict_code
+      SQL
+
+      execute_command(sql, {
+        verdict_code: original_verdict_code,
+        name: attributes[:name],
+        category: attributes[:category],
+        active: attributes[:active]
+      })
+    end
   end
 
   def self.delete(verdict_code)
     sql = "DELETE FROM verdict WHERE verdict_code = :code"
     execute_command(sql, { code: verdict_code })
+  end
+
+  # NEW: Soft delete - mark as inactive
+  def self.deactivate(verdict_code)
+    sql = "UPDATE verdict SET active = FALSE WHERE verdict_code = :code"
+    execute_command(sql, { code: verdict_code })
+  end
+
+  # NEW: Reactivate
+  def self.activate(verdict_code)
+    sql = "UPDATE verdict SET active = TRUE WHERE verdict_code = :code"
+    execute_command(sql, { code: verdict_code })
+  end
+
+  # NEW: Get only active verdicts (for dropdowns in forms)
+  def self.find_active
+    sql = <<-SQL
+      SELECT v.*,
+             COUNT(DISTINCT j.case_id) as judgement_count
+      FROM verdict v
+      LEFT JOIN judgement j ON v.verdict_code = j.verdict_code
+      WHERE v.active = TRUE
+      GROUP BY v.verdict_code, v.name, v.category, v.active
+      ORDER BY v.verdict_code
+    SQL
+
+    execute_query(sql, {})
   end
 
   def self.get_judgements(verdict_code)

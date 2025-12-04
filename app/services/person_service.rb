@@ -1,4 +1,29 @@
 class PersonService < ApplicationService
+
+  # Enhanced find_by_id with calculated age
+  def self.find_by_id_with_stats(person_id)
+    # Get basic person data
+    person = find_by_id(person_id)
+    return nil unless person
+    
+    # Enhance with stored function data
+    person['calculated_age'] = StoredProcedureService.get_person_age(person['date_of_birth'])
+    person['total_case_count'] = StoredProcedureService.get_person_case_count(person_id)
+    person['defendant_case_count'] = StoredProcedureService.get_person_case_count(person_id, 'defendant')
+    person['total_court_fees'] = StoredProcedureService.calculate_total_court_fees(person_id)
+    
+    person
+  end
+  
+  # Get person with complete history using stored procedure
+  def self.find_by_id_with_history(person_id)
+    person = find_by_id(person_id)
+    return nil unless person
+    
+    person['case_history'] = StoredProcedureService.get_person_history(person_id)
+    person
+  end
+
   # Find all persons with optional filters
   def self.find_all(filters = {})
     sql = <<-SQL
@@ -24,7 +49,13 @@ class PersonService < ApplicationService
       params[:search] = "%#{filters[:search]}%"
     end
 
-    sql += " ORDER BY p.last_name, p.first_name"
+    # Add active filter
+    if filters[:active].present?
+      sql += " AND p.active = :active"
+      params[:active] = filters[:active] == 'true' || filters[:active] == true
+    end
+
+    sql += " ORDER BY p.active DESC, p.last_name, p.first_name"
 
     execute_query(sql, params)
   end
@@ -48,11 +79,11 @@ class PersonService < ApplicationService
       INSERT INTO person (
         first_name, middle_name, last_name, suffix, title, alias,
         original_text, age, date_of_birth, street, unit, city,
-        county, state, zip, deceased, date_of_death
+        county, state, zip, deceased, date_of_death, active
       ) VALUES (
         :first_name, :middle_name, :last_name, :suffix, :title, :alias,
         :original_text, :age, :date_of_birth, :street, :unit, :city,
-        :county, :state, :zip, :deceased, :date_of_death
+        :county, :state, :zip, :deceased, :date_of_death, :active
       )
     SQL
 
@@ -84,7 +115,8 @@ class PersonService < ApplicationService
           state = :state,
           zip = :zip,
           deceased = :deceased,
-          date_of_death = :date_of_death
+          date_of_death = :date_of_death,
+          active = :active
       WHERE person_id = :person_id
     SQL
 
@@ -96,6 +128,30 @@ class PersonService < ApplicationService
   def self.delete(person_id)
     sql = "DELETE FROM person WHERE person_id = :person_id"
     execute_command(sql, { person_id: person_id })
+  end
+
+  # NEW: Soft delete - mark as inactive
+  def self.deactivate(person_id)
+    sql = "UPDATE person SET active = FALSE WHERE person_id = :person_id"
+    execute_command(sql, { person_id: person_id })
+  end
+
+  # NEW: Reactivate
+  def self.activate(person_id)
+    sql = "UPDATE person SET active = TRUE WHERE person_id = :person_id"
+    execute_command(sql, { person_id: person_id })
+  end
+
+  # NEW: Get only active people (for dropdowns in forms)
+  def self.find_active
+    sql = <<-SQL
+      SELECT p.*
+      FROM person p
+      WHERE p.active = TRUE
+      ORDER BY p.last_name, p.first_name
+    SQL
+
+    execute_query(sql, {})
   end
 
   # Get person's case participations
@@ -139,7 +195,8 @@ class PersonService < ApplicationService
       state: attrs[:state] || 'UNKNOWN',
       zip: attrs[:zip] || 'UNKNOWN',
       deceased: attrs[:deceased].nil? ? true : attrs[:deceased],
-      date_of_death: attrs[:date_of_death]
+      date_of_death: attrs[:date_of_death],
+      active: attrs[:active].nil? ? true : attrs[:active]  # Add active field
     }
   end
 end

@@ -5,9 +5,46 @@
   <% end %>
 </div>
 
+<!-- Search/Filter Form -->
+<div class="filter-card">
+  <%= form_with url: courts_path, method: :get, local: true do |f| %>
+    <div class="form-row">
+      <div class="form-group">
+        <%= f.label :court_code, "Court Code" %>
+        <%= f.text_field :court_code, value: params[:court_code], class: "form-control", placeholder: "Filter by code" %>
+      </div>
+      
+      <div class="form-group">
+        <%= f.label :city, "City" %>
+        <%= f.text_field :city, value: params[:city], class: "form-control", placeholder: "Filter by city" %>
+      </div>
+      
+      <div class="form-group">
+        <%= f.label :state, "State" %>
+        <%= f.text_field :state, value: params[:state], class: "form-control", placeholder: "2-letter code" %>
+      </div>
+      
+      <div class="form-group">
+        <%= f.label :active, "Status" %>
+        <%= f.select :active, 
+            options_for_select([['All Courts', ''], ['Active Only', 'true'], ['Inactive Only', 'false']], params[:active]),
+            {}, 
+            class: "form-control" %>
+      </div>
+      
+      <div class="form-group">
+        <%= f.submit "Filter", class: "btn btn-secondary" %>
+        <%= link_to "Clear", courts_path, class: "btn" %>
+      </div>
+    </div>
+  <% end %>
+</div>
+
 <table class="data-table">
   <thead>
     <tr>
+      <th>Status</th>
+      <th>Court Code</th>
       <th>Name</th>
       <th>City</th>
       <th>County</th>
@@ -18,22 +55,107 @@
   </thead>
   <tbody>
     <% @courts.each do |court| %>
-      <tr>
-        <td><%= court.name %></td>
-        <td><%= court.city %></td>
-        <td><%= court.county %></td>
-        <td><%= court.state %></td>
-        <td><%= court.court_cases.count %></td>
-        <td class="actions">
-          <%= link_to "View", court, class: "btn-small" %>
-          <% if policy(court).edit? %>
-            <%= link_to "Edit", edit_court_path(court), class: "btn-small btn-secondary" %>
+      <tr class="<%= court['active'] ? '' : 'inactive-row' %>">
+        <td>
+          <% if court['active'] %>
+            <span class="badge badge-success">Active</span>
+          <% else %>
+            <span class="badge badge-secondary">Inactive</span>
           <% end %>
-          <% if policy(court).destroy? %>
-            <%= link_to "Delete", court, data: { turbo_method: :delete, turbo_confirm: "Delete this court?" }, class: "btn-small btn-danger" %>
+        </td>
+        <td>
+          <% if court['court_code'].present? %>
+            <code><%= court['court_code'] %></code>
+          <% else %>
+            <span class="text-muted">-</span>
+          <% end %>
+        </td>
+        <td><%= court['name'] %></td>
+        <td><%= court['city'] %></td>
+        <td><%= court['county'] %></td>
+        <td><%= court['state'] %></td>
+        <td><%= court['case_count'] %></td>
+        <td class="actions">
+          <%= link_to "View", court_path(court['court_id']), class: "btn-small" %>
+          <% if policy(Court).edit? %>
+            <%= link_to "Edit", edit_court_path(court['court_id']), class: "btn-small btn-secondary" %>
+            <%= link_to court['active'] ? "Deactivate" : "Activate", 
+                toggle_active_court_path(court['court_id']), 
+                data: { turbo_method: :patch, turbo_confirm: "Change court status?" },
+                class: "btn-small #{court['active'] ? 'btn-warning' : 'btn-success'}" %>
+          <% end %>
+          <% if policy(Court).destroy? %>
+            <%= link_to "Delete", court_path(court['court_id']), 
+                data: { turbo_method: :delete, turbo_confirm: "Delete this court permanently?" }, 
+                class: "btn-small btn-danger" %>
           <% end %>
         </td>
       </tr>
     <% end %>
   </tbody>
 </table>
+
+<style>
+.filter-card {
+  background: white;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.inactive-row {
+  opacity: 0.6;
+  background-color: #f8f9fa;
+}
+
+.text-muted {
+  color: #95a5a6;
+  font-style: italic;
+}
+
+code {
+  background: #ecf0f1;
+  padding: 0.25rem 0.5rem;
+  border-radius: 3px;
+  font-family: 'Courier New', monospace;
+  font-size: 0.9rem;
+  color: #2c3e50;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.badge-success {
+  background: #28a745;
+  color: white;
+}
+
+.badge-secondary {
+  background: #6c757d;
+  color: white;
+}
+
+.btn-warning {
+  background: #ffc107;
+  color: #212529;
+}
+
+.btn-warning:hover {
+  background: #e0a800;
+}
+
+.btn-success {
+  background: #28a745;
+  color: white;
+}
+
+.btn-success:hover {
+  background: #218838;
+}
+</style>

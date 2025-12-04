@@ -1,0 +1,23 @@
+<div class="accusation-row dynamic-row">
+  <% if defined?(index) && index > 0 %>
+    <button type="button" class="remove-row">✕ Remove</button>
+  <% end %>
+  
+  <%= form.fields_for "accusations[#{index}]", accusation do |af| %>
+    <div class="form-row">
+      <div class="form-group">
+        <%= af.label :accusation_code, "Accusation" %>
+        <%= af.select :accusation_code, 
+            options_for_select(accusations.map { |a| [a['accusation_code'], a['accusation_code']] }, accusation['accusation_code']),
+            { prompt: "Select an accusation" }, 
+            { class: "form-control", onchange: "updateAccusationDescription(this, #{index})" } %>
+        <small id="accusation-desc-<%= index %>" class="form-text"></small>
+      </div>
+
+      <div class="form-group">
+        <%= af.label :evidence %>
+        <%= af.text_area :evidence, value: accusation['evidence'], rows: 3, class: "form-control", placeholder: "Describe the evidence..." %>
+      </div>
+    </div>
+  <% end %>
+</div>

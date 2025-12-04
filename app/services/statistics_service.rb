@@ -1,4 +1,9 @@
+# =====================================================================
+# app/services/statistics_service.rb - FIXED
+# =====================================================================
 class StatisticsService < ApplicationService
+  
+  # Get basic dashboard statistics
   def self.get_dashboard_stats
     sql = <<-SQL
       SELECT 
@@ -15,38 +20,137 @@ class StatisticsService < ApplicationService
         (SELECT COUNT(*) FROM users) as users_count
     SQL
 
-    result = execute_query(sql)
+    result = execute_query(sql, {})
     result.first
   end
 
-  def self.get_case_statistics_by_year
+  # Get case statistics by year
+  def self.get_case_statistics_by_year(limit = 10)
+    # FIX: Build SQL string with limit directly (it's safe - it's an integer)
     sql = <<-SQL
       SELECT 
         YEAR(case_created_date) as year,
         COUNT(*) as case_count
       FROM courtCase
+      WHERE YEAR(case_created_date) IS NOT NULL
       GROUP BY YEAR(case_created_date)
       ORDER BY year DESC
-      LIMIT 10
+      LIMIT #{limit.to_i}
     SQL
 
-    execute_query(sql)
+    execute_query(sql, {})
   end
 
+  # Get top courts by case count
   def self.get_top_courts_by_case_count(limit = 10)
+    # FIX: Build SQL string with limit directly (it's safe - it's an integer)
     sql = <<-SQL
       SELECT 
+        c.court_id,
         c.name,
         c.city,
         c.state,
         COUNT(cc.case_id) as case_count
       FROM court c
       LEFT JOIN courtCase cc ON c.court_id = cc.court_id
-      GROUP BY c.court_id
+      GROUP BY c.court_id, c.name, c.city, c.state
       ORDER BY case_count DESC
-      LIMIT :limit
+      LIMIT #{limit.to_i}
     SQL
 
-    execute_query(sql, { limit: limit })
+    execute_query(sql, {})
+  end
+  
+  # Get participation statistics by role
+  def self.get_participation_statistics
+    sql = <<-SQL
+      SELECT 
+        participant_type,
+        COUNT(*) as count
+      FROM participation
+      GROUP BY participant_type
+      ORDER BY count DESC
+    SQL
+    
+    execute_query(sql, {})
+  end
+  
+  # Get verdict distribution
+  def self.get_verdict_distribution
+    sql = <<-SQL
+      SELECT 
+        v.name as verdict_name,
+        v.category,
+        COUNT(j.case_id) as count
+      FROM verdict v
+      LEFT JOIN judgement j ON v.verdict_code = j.verdict_code
+      GROUP BY v.verdict_code, v.name, v.category
+      ORDER BY count DESC
+    SQL
+    
+    execute_query(sql, {})
+  end
+  
+  # Get total court fees collected
+  def self.get_total_fees_collected
+    sql = <<-SQL
+      SELECT 
+        IFNULL(SUM(court_fees), 0) as total_fees,
+        IFNULL(AVG(court_fees), 0) as average_fees,
+        IFNULL(MIN(court_fees), 0) as min_fees,
+        IFNULL(MAX(court_fees), 0) as max_fees,
+        COUNT(*) as total_cases
+      FROM courtCase
+    SQL
+    
+    result = execute_query(sql, {})
+    result.first
+  end
+  
+  # Get people statistics
+  def self.get_people_statistics
+    sql = <<-SQL
+      SELECT 
+        COUNT(*) as total_people,
+        SUM(CASE WHEN deceased = TRUE THEN 1 ELSE 0 END) as deceased_count,
+        COUNT(DISTINCT state) as states_represented,
+        COUNT(DISTINCT city) as cities_represented
+      FROM person
+    SQL
+    
+    result = execute_query(sql, {})
+    result.first
+  end
+  
+  # Get cases by court location (state)
+  def self.get_cases_by_state
+    sql = <<-SQL
+      SELECT 
+        c.state,
+        COUNT(cc.case_id) as case_count
+      FROM court c
+      LEFT JOIN courtCase cc ON c.court_id = cc.court_id
+      GROUP BY c.state
+      ORDER BY case_count DESC
+    SQL
+    
+    execute_query(sql, {})
+  end
+  
+  # Get average case duration (if judgement date exists)
+  def self.get_average_case_duration
+    sql = <<-SQL
+      SELECT 
+        IFNULL(AVG(DATEDIFF(j.judgement_date, cc.case_created_date)), 0) as avg_days,
+        IFNULL(MIN(DATEDIFF(j.judgement_date, cc.case_created_date)), 0) as min_days,
+        IFNULL(MAX(DATEDIFF(j.judgement_date, cc.case_created_date)), 0) as max_days
+      FROM courtCase cc
+      INNER JOIN judgement j ON cc.case_id = j.case_id
+      WHERE j.judgement_date IS NOT NULL
+        AND j.judgement_date >= cc.case_created_date
+    SQL
+    
+    result = execute_query(sql, {})
+    result.first
   end
 end

@@ -1,9 +1,15 @@
 class CitationsController < ApplicationController
-  before_action :set_citation, only: [:show, :edit, :update, :destroy]
+  before_action :set_citation, only: [:show, :edit, :update, :destroy, :toggle_active]
 
   def index
     authorize Citation
-    @citations = CitationService.find_all
+    # Add filters support
+    filters = {
+      active: params[:active],
+      search: params[:search]
+    }.compact
+    
+    @citations = CitationService.find_all(filters)
   end
 
   def show
@@ -25,6 +31,8 @@ class CitationsController < ApplicationController
                   notice: 'Citation was successfully created.'
     rescue => e
       flash.now[:alert] = "Error creating citation: #{e.message}"
+      @citation = citation_params
+      @errors = [e.message]
       render :new, status: :unprocessable_entity
     end
   end
@@ -42,6 +50,7 @@ class CitationsController < ApplicationController
                   notice: 'Citation was successfully updated.'
     rescue => e
       flash.now[:alert] = "Error updating citation: #{e.message}"
+      @errors = [e.message]
       render :edit, status: :unprocessable_entity
     end
   end
@@ -57,6 +66,23 @@ class CitationsController < ApplicationController
     end
   end
 
+  # NEW: Toggle active status
+  def toggle_active
+    authorize Citation
+    
+    begin
+      if @citation['active']
+        CitationService.deactivate(@citation['citation_code'])
+        redirect_to citation_path(@citation['citation_code']), notice: 'Citation has been deactivated.'
+      else
+        CitationService.activate(@citation['citation_code'])
+        redirect_to citation_path(@citation['citation_code']), notice: 'Citation has been reactivated.'
+      end
+    rescue => e
+      redirect_to citation_path(@citation['citation_code']), alert: "Error: #{e.message}"
+    end
+  end
+
   private
 
   def set_citation
@@ -67,6 +93,7 @@ class CitationsController < ApplicationController
   end
 
   def citation_params
-    params.require(:citation).permit(:citation_code, :description).to_h.symbolize_keys
+    # Add :active to permitted params
+    params.require(:citation).permit(:citation_code, :description, :active).to_h.symbolize_keys
   end
 end

@@ -1,11 +1,24 @@
 <div class="page-header">
-  <h1><%= @citation.citation_code %></h1>
-  <div class="actions">
-    <% if policy(@citation).edit? %>
-      <%= link_to "Edit", edit_citation_path(@citation), class: "btn btn-secondary" %>
+  <h1>
+    <%= @citation['citation_code'] %>
+    <% if @citation['active'] %>
+      <span class="badge badge-success">Active</span>
+    <% else %>
+      <span class="badge badge-secondary">Inactive</span>
     <% end %>
-    <% if policy(@citation).destroy? %>
-      <%= link_to "Delete", @citation, data: { turbo_method: :delete, turbo_confirm: "Are you sure?" }, class: "btn btn-danger" %>
+  </h1>
+  <div class="actions">
+    <% if policy(Citation).edit? %>
+      <%= link_to "Edit", edit_citation_path(@citation['citation_code']), class: "btn btn-secondary" %>
+      <%= link_to @citation['active'] ? "Deactivate" : "Activate", 
+          toggle_active_citation_path(@citation['citation_code']), 
+          data: { turbo_method: :patch, turbo_confirm: "Change citation status?" },
+          class: "btn #{@citation['active'] ? 'btn-warning' : 'btn-success'}" %>
+    <% end %>
+    <% if policy(Citation).destroy? %>
+      <%= link_to "Delete", citation_path(@citation['citation_code']), 
+          data: { turbo_method: :delete, turbo_confirm: "Delete permanently?" }, 
+          class: "btn btn-danger" %>
     <% end %>
     <%= link_to "Back to Citations", citations_path, class: "btn" %>
   </div>
@@ -15,10 +28,24 @@
   <h2>Citation Details</h2>
   <dl class="details-grid">
     <dt>Code:</dt>
-    <dd><%= @citation.citation_code %></dd>
+    <dd><code><%= @citation['citation_code'] %></code></dd>
     
     <dt>Description:</dt>
-    <dd><%= @citation.description %></dd>
+    <dd><%= @citation['description'] %></dd>
+    
+    <dt>Status:</dt>
+    <dd>
+      <% if @citation['active'] %>
+        <span class="badge badge-success">Active</span>
+        <small class="text-muted">This citation is currently in use</small>
+      <% else %>
+        <span class="badge badge-secondary">Inactive</span>
+        <small class="text-muted">This citation is no longer in use</small>
+      <% end %>
+    </dd>
+    
+    <dt>Total Cases:</dt>
+    <dd><%= @citation['case_count'] %></dd>
   </dl>
 </div>
 
@@ -38,11 +65,11 @@
       <tbody>
         <% @case_citations.each do |case_citation| %>
           <tr>
-            <td><%= case_citation.court_case.case_id %></td>
-            <td><%= case_citation.court_case.court.name %></td>
-            <td><%= case_citation.court_case.case_created_date.strftime("%Y-%m-%d") %></td>
-            <td><%= truncate(case_citation.notes, length: 50) %></td>
-            <td><%= link_to "View Case", case_citation.court_case, class: "btn-small" %></td>
+            <td><%= case_citation['case_id'] %></td>
+            <td><%= case_citation['court_name'] %></td>
+            <td><%= case_citation['case_created_date'].strftime("%Y-%m-%d") %></td>
+            <td><%= truncate(case_citation['notes'], length: 50) %></td>
+            <td><%= link_to "View Case", court_case_path(case_citation['case_id']), class: "btn-small" %></td>
           </tr>
         <% end %>
       </tbody>
@@ -51,3 +78,59 @@
     <p class="empty-state">This citation has not been used in any cases yet.</p>
   <% end %>
 </div>
+
+<style>
+.badge {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin-left: 0.5rem;
+}
+
+.badge-success {
+  background: #28a745;
+  color: white;
+}
+
+.badge-secondary {
+  background: #6c757d;
+  color: white;
+}
+
+.text-muted {
+  color: #95a5a6;
+  font-style: italic;
+  font-size: 0.875rem;
+  display: block;
+  margin-top: 0.25rem;
+}
+
+code {
+  background: #ecf0f1;
+  padding: 0.25rem 0.5rem;
+  border-radius: 3px;
+  font-family: 'Courier New', monospace;
+  font-size: 0.9rem;
+  color: #2c3e50;
+}
+
+.btn-warning {
+  background: #ffc107;
+  color: #212529;
+}
+
+.btn-warning:hover {
+  background: #e0a800;
+}
+
+.btn-success {
+  background: #28a745;
+  color: white;
+}
+
+.btn-success:hover {
+  background: #218838;
+}
+</style>

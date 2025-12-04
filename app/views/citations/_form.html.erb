@@ -1,27 +1,76 @@
-<%= form_with(model: citation, class: "form") do |form| %>
-  <% if citation.errors.any? %>
+<%= form_with(url: citation['citation_code'] ? citation_path(citation['citation_code']) : citations_path, 
+              method: citation['citation_code'] ? :patch : :post,
+              scope: :citation,
+              class: "form") do |form| %>
+  
+  <% if @errors && @errors.any? %>
     <div class="error-messages">
-      <h2><%= pluralize(citation.errors.count, "error") %> prohibited this citation from being saved:</h2>
+      <h2><%= pluralize(@errors.count, "error") %> prohibited this citation from being saved:</h2>
       <ul>
-        <% citation.errors.each do |error| %>
-          <li><%= error.full_message %></li>
+        <% @errors.each do |error| %>
+          <li><%= error %></li>
         <% end %>
       </ul>
     </div>
   <% end %>
 
-  <div class="form-group">
-    <%= form.label :citation_code %>
-    <%= form.text_field :citation_code, required: true, class: "form-control" %>
+  <div class="form-section">
+    <h3>Citation Information</h3>
+    
+    <div class="form-group">
+      <%= form.label :citation_code %>
+      <%= form.text_field :citation_code, 
+          value: citation['citation_code'], 
+          required: true, 
+          class: "form-control",
+          disabled: citation['citation_code'].present?,
+          placeholder: "e.g., MGL-CH123-SEC45" %>
+      <% if citation['citation_code'].present? %>
+        <%= form.hidden_field :citation_code, value: citation['citation_code'] %>
+        <small class="form-text text-warning">Code cannot be changed after creation</small>
+      <% end %>
+    </div>
+
+    <div class="form-group">
+      <%= form.label :description %>
+      <%= form.text_area :description, 
+          value: citation['description'], 
+          rows: 5, 
+          class: "form-control",
+          placeholder: "Enter the full legal citation description..." %>
+    </div>
   </div>
 
-  <div class="form-group">
-    <%= form.label :description %>
-    <%= form.text_area :description, rows: 5, class: "form-control" %>
+  <div class="form-section">
+    <h3>Status</h3>
+    
+    <div class="form-group">
+      <%= form.label :active, "Citation is Active" %>
+      <div class="checkbox-wrapper">
+        <%= form.check_box :active, checked: citation['active'].nil? ? true : citation['active'], class: "form-checkbox" %>
+        <span class="checkbox-label">Check if this citation is currently in use</span>
+      </div>
+      <small class="form-text">Inactive citations are hidden from selection lists but remain in historical records</small>
+    </div>
   </div>
 
   <div class="form-actions">
-    <%= form.submit class: "btn btn-primary" %>
-    <%= link_to "Cancel", citation.persisted? ? citation : citations_path, class: "btn btn-secondary" %>
+    <%= form.submit citation['citation_code'] ? "Update Citation" : "Create Citation", class: "btn btn-primary" %>
+    <%= link_to "Cancel", citation['citation_code'] ? citation_path(citation['citation_code']) : citations_path, class: "btn btn-secondary" %>
   </div>
 <% end %>
+
+<style>
+.form-section {
+  margin-bottom: 2rem;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.form-section:last-of-type {
+  border-bottom: none;
+}
+
+.form-section h3 {
+  margin-bottom: 1.5rem;
+  color: #2c3e50;

@@ -1,0 +1,31 @@
+<div class="participant-row dynamic-row">
+  <% if defined?(index) && index > 0 %>
+    <button type="button" class="remove-row">✕ Remove</button>
+  <% end %>
+  
+  <%= form.fields_for "participants[#{index}]", participant do |pf| %>
+    <div class="form-row">
+      <div class="form-group">
+        <%= pf.label :person_id, "Person" %>
+        <%= pf.select :person_id, 
+            options_for_select(people.map { |p| ["#{p['first_name']} #{p['last_name']} (#{p['city']}, #{p['state']})", p['person_id']] }, participant['person_id']),
+            { prompt: "Select a person" }, 
+            { class: "form-control" } %>
+      </div>
+
+      <div class="form-group">
+        <%= pf.label :participant_type, "Role" %>
+        <%= pf.select :participant_type,
+            options_for_select(['defendant', 'complainant', 'witness', 'attorney', 'judge', 'jury', 'clerk'], participant['participant_type']),
+            { prompt: "Select role" },
+            { class: "form-control" } %>
+      </div>
+
+      <div class="form-group">
+        <%= pf.label :proxy %>
+        <%= pf.check_box :proxy, checked: participant['proxy'], class: "form-checkbox" %>
+        <span class="checkbox-label">Represented by proxy</span>
+      </div>
+    </div>
+  <% end %>
+</div>

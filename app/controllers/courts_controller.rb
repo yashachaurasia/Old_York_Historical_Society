@@ -89,6 +89,6 @@ class CourtsController < ApplicationController
   end
 
   def court_params
-    params.require(:court).permit(:name, :city, :state, :county).to_h.symbolize_keys
+    params.require(:court).permit(:name, :court_code, :city, :state, :county, :active).to_h.symbolize_keys
   end
 end

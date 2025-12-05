@@ -53,20 +53,26 @@
         <td><code><%= accusation['accusation_code'] %></code></td>
         <td><%= truncate(accusation['description'], length: 100) %></td>
         <td><%= accusation['case_count'] %></td>
-        <td class="actions">
-          <%= link_to "View", accusation_path(accusation['accusation_code']), class: "btn-small" %>
-          <% if policy(Accusation).edit? %>
-            <%= link_to "Edit", edit_accusation_path(accusation['accusation_code']), class: "btn-small btn-secondary" %>
-            <%= link_to accusation['active'] ? "Deactivate" : "Activate", 
-                toggle_active_accusation_path(accusation['accusation_code']), 
-                data: { turbo_method: :patch, turbo_confirm: "Change accusation status?" },
-                class: "btn-small #{accusation['active'] ? 'btn-warning' : 'btn-success'}" %>
-          <% end %>
-          <% if policy(Accusation).destroy? %>
-            <%= link_to "Delete", accusation_path(accusation['accusation_code']), 
-                data: { turbo_method: :delete, turbo_confirm: "Delete permanently?" }, 
-                class: "btn-small btn-danger" %>
-          <% end %>
+        <td>
+          <div class="button-toolbar">
+              <%= link_to "View", accusation_path(accusation['accusation_code']), class: "btn-small" %>
+              <% if policy(Accusation).edit? %>
+                <%= link_to "Edit", edit_accusation_path(accusation['accusation_code']), class: "btn-small btn-secondary" %>
+                <%= button_to accusation['active'] ? "Deactivate" : "Activate", 
+                    toggle_active_accusation_path(accusation['accusation_code']), 
+                    method: :patch,
+                    data: { turbo_confirm: "Change accusation status?" },
+                    form: { style: "display: inline-block; margin: 0;" },
+                    class: "btn-small #{accusation['active'] ? 'btn-warning' : 'btn-success'}" %>
+              <% end %>
+              <% if policy(Accusation).destroy? %>
+                <%= button_to "Delete", accusation_path(accusation['accusation_code']), 
+                    method: :delete,
+                    data: { turbo_confirm: "Delete permanently?" },
+                    form: { style: "display: inline-block; margin: 0;" },
+                    class: "btn-small btn-danger" %>
+              <% end %>
+            </div>
         </td>
       </tr>
     <% end %>

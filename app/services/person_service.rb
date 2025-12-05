@@ -57,7 +57,15 @@ class PersonService < ApplicationService
 
     sql += " ORDER BY p.active DESC, p.last_name, p.first_name"
 
-    execute_query(sql, params)
+    results = execute_query(sql, params)
+    
+    # Convert MySQL TINYINT to Ruby boolean for all results
+    results.each do |person|
+      person['active'] = person['active'] == 1 || person['active'] == true
+    end
+    
+    results
+
   end
 
   # Find person by ID
@@ -70,7 +78,15 @@ class PersonService < ApplicationService
     SQL
 
     result = execute_query(sql, { person_id: person_id })
-    result.first
+    person = result.first
+
+    # Convert MySQL TINYINT to Ruby boolean
+    if person
+      person['active'] = person['active'] == 1 || person['active'] == true
+    end
+
+    person
+    
   end
 
   # Create new person

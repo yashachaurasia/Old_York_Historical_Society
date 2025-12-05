@@ -74,20 +74,26 @@
           <%= person_case_count(person['person_id']) %>
         </td>
         <td><%= person['deceased'] ? "✓" : "✗" %></td>
-        <td class="actions">
-          <%= link_to "View", person_path(person['person_id']), class: "btn-small" %>
-          <% if policy(Person).edit? %>
-            <%= link_to "Edit", edit_person_path(person['person_id']), class: "btn-small btn-secondary" %>
-            <%= link_to person['active'] ? "Deactivate" : "Activate", 
-                toggle_active_person_path(person['person_id']), 
-                data: { turbo_method: :patch, turbo_confirm: "Change person status?" },
-                class: "btn-small #{person['active'] ? 'btn-warning' : 'btn-success'}" %>
-          <% end %>
-          <% if policy(Person).destroy? %>
-            <%= link_to "Delete", person_path(person['person_id']), 
-                data: { turbo_method: :delete, turbo_confirm: "Delete permanently?" }, 
-                class: "btn-small btn-danger" %>
-          <% end %>
+        <td>
+          <div class="button-toolbar">
+              <%= link_to "View", person_path(person['person_id']), class: "btn-small" %>
+              <% if policy(Person).edit? %>
+                <%= link_to "Edit", edit_person_path(person['person_id']), class: "btn-small btn-secondary" %>
+                <%= button_to person['active'] ? "Deactivate" : "Activate", 
+                    toggle_active_person_path(person['person_id']), 
+                    method: :patch,
+                    data: { turbo_confirm: "Change person status?" },
+                    form: { style: "display: inline-block; margin: 0;" },
+                    class: "btn-small #{person['active'] ? 'btn-warning' : 'btn-success'}" %>
+              <% end %>
+              <% if policy(Person).destroy? %>
+                <%= button_to "Delete", person_path(person['person_id']), 
+                    method: :delete,
+                    data: { turbo_confirm: "Delete this record permanently?" },
+                    form: { style: "display: inline-block; margin: 0;" },
+                    class: "btn-small btn-danger" %>
+              <% end %>
+            </div>
         </td>
       </tr>
     <% end %>

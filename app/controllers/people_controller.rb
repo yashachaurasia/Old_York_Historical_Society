@@ -1,4 +1,6 @@
 class PeopleController < ApplicationController
+  require 'csv'
+
   before_action :set_person, only: [:show, :edit, :update, :destroy, :toggle_active, 
                                      :add_relationship, :delete_relationship]
 
@@ -14,15 +16,93 @@ class PeopleController < ApplicationController
     offset = (page - 1) * per_page
     
     filters = {
-      state: params[:state],
-      search: params[:search],
-      active: params[:active],
-      limit: per_page,
-      offset: offset
+      state:    params[:state],
+      city:     params[:city],      # NEW
+      search:   params[:search],
+      active:   params[:active],
+      deceased: params[:deceased],  # NEW
+      limit:    per_page,
+      offset:   offset
     }.compact
     
-    # OPTIMIZED: Only fetch basic person data, no stored procedures
+    # People list
     @people = PersonService.find_all(filters)
+
+    # For state dropdown
+    @states = PersonService.distinct_states
+
+    # NEW: filtered total count for pagination
+    count_filters = filters.except(:limit, :offset)
+    @total_people = PersonService.count_all(count_filters)
+    
+    respond_to do |format|
+      format.html
+      format.csv do
+        # For CSV, we want **all** filtered rows, not just the current page
+        csv_filters = filters.except(:limit, :offset)
+        people_for_export = PersonService.find_all(csv_filters)
+
+        headers = [
+          "person_id",
+          "status",
+          "first_name",
+          "middle_name",
+          "last_name",
+          "suffix",
+          "title",
+          "alias",
+          "date_of_birth",
+          "age_estimate",
+          "city",
+          "county",
+          "state",
+          "zip",
+          "deceased",
+          "date_of_death",
+          "active"
+        ]
+
+        csv_data = CSV.generate(headers: true) do |csv|
+          csv << headers
+
+          people_for_export.each do |p|
+            dob = p['date_of_birth']
+            age_estimate =
+              if dob
+                begin
+                  ((Date.current - dob) / 365.25).floor
+                rescue
+                  nil
+                end
+              end
+
+            csv << [
+              p['person_id'],
+              p['active'] ? "active" : "inactive",
+              p['first_name'],
+              p['middle_name'],
+              p['last_name'],
+              p['suffix'],
+              p['title'],
+              p['alias'],
+              dob,
+              age_estimate,
+              p['city'],
+              p['county'],
+              p['state'],
+              p['zip'],
+              p['deceased'],
+              p['date_of_death'],
+              p['active']
+            ]
+          end
+        end
+
+        send_data csv_data,
+                  filename: "people_#{Time.current.strftime('%Y%m%d_%H%M%S')}.csv",
+                  type: "text/csv"
+      end
+    end
   end
 
   def show

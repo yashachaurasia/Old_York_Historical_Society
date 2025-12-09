@@ -1,6 +1,7 @@
 # app/controllers/relationships_controller.rb
 
 class RelationshipsController < ApplicationController
+  require 'csv'
   before_action :set_person, only: [:search, :search_stats, :create, :destroy]
   before_action :set_relationship, only: [:show, :edit, :update]
 
@@ -11,28 +12,72 @@ class RelationshipsController < ApplicationController
     @stats = StatisticsService.get_dashboard_stats
 
     # Pagination setup
-    page = params[:page].to_i
-    page = 1 if page < 1
+    page     = params[:page].to_i
+    page     = 1 if page < 1
     per_page = 15
-    offset = (page - 1) * per_page
+    offset   = (page - 1) * per_page
 
-    # Filters for the main list
-    filters = {
+    # Base filters (no pagination keys)
+    base_filters = {
       person_id: params[:person_id].presence&.to_i,
       relation:  params[:relation].presence,
-      limit:     per_page,
-      offset:    offset
+      search:    params[:search].presence
     }.compact
 
     # Only call find_bidirectional if a specific person_id is provided
-    if filters[:person_id]
-      @relationships = RelationshipService.find_bidirectional(filters[:person_id])
+    if base_filters[:person_id]
+      @relationships = RelationshipService.find_bidirectional(base_filters[:person_id])
     else
-      @relationships = []  # or nil, if you don't need this in the view
+      @relationships = []
     end
 
     # Main table data (with pagination)
-    @relationships_all = RelationshipService.find_all(filters)
+    @relationships_all = RelationshipService.find_all(
+      base_filters.merge(limit: per_page, offset: offset)
+    )
+
+    # Filtered total (no limit/offset)
+    @total_relationships = RelationshipService.count_all(base_filters)
+
+    respond_to do |format|
+      format.html
+      format.csv do
+        # Export ALL rows that match the current filters (ignoring pagination)
+        rows = RelationshipService.find_all(base_filters)
+
+        csv_data = CSV.generate(headers: true) do |csv|
+          csv << [
+            'related_id',
+            'related_to',
+            'relation',
+            'person1_name',
+            'person1_city',
+            'person1_state',
+            'person2_name',
+            'person2_city',
+            'person2_state'
+          ]
+
+          rows.each do |r|
+            csv << [
+              r['related_id'],
+              r['related_to'],
+              r['relation'],
+              r['person1_name'],
+              r['person1_city'],
+              r['person1_state'],
+              r['person2_name'],
+              r['person2_city'],
+              r['person2_state']
+            ]
+          end
+        end
+
+        send_data csv_data,
+                  filename: "relationships_#{Date.current}.csv",
+                  type: 'text/csv'
+      end
+    end
   end
 
   def show

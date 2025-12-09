@@ -140,4 +140,30 @@ class AccusationService < ApplicationService
 
     execute_query(sql, { code: accusation_code })
   end
+
+  def self.count_all(filters = {})
+    sql = <<-SQL
+      SELECT COUNT(*) AS total
+      FROM accusation a
+      WHERE 1=1
+    SQL
+
+    params = {}
+
+    # Active filter
+    if filters[:active].present?
+      sql += " AND a.active = :active"
+      params[:active] = filters[:active] == 'true' || filters[:active] == true
+    end
+
+    # Search filter
+    if filters[:search].present?
+      sql += " AND (a.accusation_code LIKE :search OR a.description LIKE :search)"
+      params[:search] = "%#{filters[:search]}%"
+    end
+
+    result = execute_query(sql, params).first
+    (result && result['total'].to_i) || 0
+  end
+  
 end

@@ -39,7 +39,8 @@
           <%= link_to "Citations",    citations_path %>
           <%= link_to "Verdicts",     verdicts_path %>
           <%= link_to "Punishments",  punishments_path %>
-          <li><%= link_to "Research", research_path %></li>
+          <%= link_to "Relationships", relationships_path %>
+          <%= link_to "Research", research_path %>
 
           <% if current_user.admin? %>
             <span class="admin-badge">ADMIN</span>

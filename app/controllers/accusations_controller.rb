@@ -1,10 +1,11 @@
 class AccusationsController < ApplicationController
+  require 'csv'
   before_action :set_accusation, only: [:show, :edit, :update, :destroy, :toggle_active]
 
   def index
     authorize Accusation
 
-    @stats = StatisticsService.get_dashboard_stats;
+    @stats = StatisticsService.get_dashboard_stats
 
     # Pagination setup
     page = params[:page].to_i
@@ -12,15 +13,51 @@ class AccusationsController < ApplicationController
     per_page = 15
     offset = (page - 1) * per_page
 
-    # Add filters support
+    # Filters
     filters = {
       active: params[:active],
       search: params[:search],
-      limit: per_page,
+      limit:  per_page,
       offset: offset
     }.compact
-    
+
     @accusations = AccusationService.find_all(filters)
+
+    # NEW: filtered total for pagination
+    count_filters       = filters.except(:limit, :offset)
+    @total_accusations  = AccusationService.count_all(count_filters)
+
+    respond_to do |format|
+      format.html
+
+      # SINGLE EXPORT: always export all filtered rows (ignores pagination)
+      format.csv do
+        export_filters = {
+          active: params[:active],
+          search: params[:search]
+        }.compact
+
+        rows = AccusationService.find_all(export_filters)  # no limit/offset here
+        filename = "accusations_#{Date.current}.csv"
+
+        csv_data = CSV.generate(headers: true) do |csv|
+          csv << ['accusation_code', 'description', 'active', 'case_count']
+
+          rows.each do |row|
+            csv << [
+              row['accusation_code'],
+              row['description'],
+              (row['active'] ? 'true' : 'false'),
+              row['case_count']
+            ]
+          end
+        end
+
+        send_data csv_data,
+                  filename: filename,
+                  type: 'text/csv'
+      end
+    end
   end
 
   def show

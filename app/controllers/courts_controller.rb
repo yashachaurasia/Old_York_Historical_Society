@@ -12,15 +12,64 @@ class CourtsController < ApplicationController
     per_page = 15
     offset = (page - 1) * per_page
 
-    # Add filters support
+    # Filters (including court_code + active)
     filters = {
-      state: params[:state],
-      city:  params[:city],
-      limit: per_page,
-      offset: offset
+      court_code: params[:court_code],
+      city:       params[:city],
+      state:      params[:state],
+      active:     params[:active],
+      limit:      per_page,
+      offset:     offset
     }.compact
+
+    # NEW: filtered total count for pagination
+    count_filters   = filters.except(:limit, :offset)
+    @total_courts   = CourtService.count_all(count_filters)
+
     
     @courts = CourtService.find_all(filters)
+
+    respond_to do |format|
+      format.html
+      format.csv do
+        # For CSV: ignore pagination → export ALL matching courts
+        csv_filters = filters.except(:limit, :offset)
+        courts_for_export = CourtService.find_all(csv_filters)
+
+        headers = %w[
+          court_id
+          status
+          court_code
+          name
+          city
+          county
+          state
+          case_count
+        ]
+
+        csv_data = CSV.generate(headers: true) do |csv|
+          csv << headers
+
+          courts_for_export.each do |c|
+            csv << [
+              c['court_id'],
+              c['active'] ? 'active' : 'inactive',
+              c['court_code'],
+              c['name'],
+              c['city'],
+              c['county'],
+              c['state'],
+              c['case_count'].to_i
+            ]
+          end
+        end
+
+        send_data csv_data,
+                  filename: "courts_#{Time.current.strftime('%Y%m%d_%H%M%S')}.csv",
+                  type: 'text/csv'
+      end
+    end
+
   end
 
   def show

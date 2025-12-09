@@ -75,11 +75,7 @@
   <div class="card-header-main">
     <h2>📊 Case Volume Over Time</h2>
     <div class="card-header-actions">
-      <%= link_to "Export CSV",
-          research_path(
-            request.query_parameters.merge(format: :csv, section: "case_volume_over_time")
-          ),
-          class: "btn btn-small-export" %>
+      <%= link_to "Export CSV",research_csv_path_for('case_volume_over_time'), class: "btn btn-small-export" %>
     </div>
   </div>
 
@@ -159,11 +155,7 @@
 <!-- SECTION 2: TOP ACCUSATIONS -->
 <div class="details-card">
   <h2>Top Accusations (by Case Count)</h2>
-    <%= link_to "Export CSV",
-      research_path(
-        request.query_parameters.merge(format: :csv, section: 'top_accusations')
-      ),
-      class: "btn btn-small-export" %>
+    <%= link_to "Export CSV", research_csv_path_for('top_accusations'), class: "btn btn-small-export" %>
   <p class="text-muted">
     Most common accusation descriptions in the dataset (top 50).
   </p>
@@ -174,9 +166,10 @@
     <!-- Chart -->
     <div class="chart-wrapper">
       <% 
-        accusation_chart_data = @top_accusations.first(10).map { |row| 
-          [row['accusation_description'].truncate(40), row['case_count'].to_i] 
-        }.to_h
+        accusation_chart_data = @top_accusations.first(10).map do |row|
+          label = (row['accusation_description'] || 'Unknown').truncate(40)
+          [label, row['case_count'].to_i]
+        end.to_h
       %>
       <%= bar_chart accusation_chart_data,
           height: "300px",
@@ -222,11 +215,7 @@
 <!-- SECTION 3: VERDICT BREAKDOWN -->
 <div class="details-card">
   <h2>Verdict Outcomes</h2>
-    <%= link_to "Export CSV",
-      research_path(
-        request.query_parameters.merge(format: :csv, section: 'verdict_breakdown')
-      ),
-      class: "btn btn-small-export" %>
+    <%= link_to "Export CSV", research_csv_path_for('verdict_breakdown'), class: "btn btn-small-export" %>
   <p class="text-muted">
     Distribution of verdicts and categories across all matching cases.
   </p>
@@ -286,11 +275,7 @@
 <!-- SECTION 4: SENTENCING STATS BY ACCUSATION -->
 <div class="details-card">
   <h2>Sentencing &amp; Fines by Accusation</h2>
-    <%= link_to "Export CSV",
-      research_path(
-        request.query_parameters.merge(format: :csv, section: 'sentencing_by_accusation')
-      ),
-      class: "btn btn-small-export" %>
+    <%= link_to "Export CSV",research_csv_path_for('sentencing_by_accusation'), class: "btn btn-small-export" %>
   <p class="text-muted">
     Average and total fines / complainant payments per accusation
     (only accusations appearing in ≥ 5 cases).
@@ -302,9 +287,10 @@
     <!-- Column Chart for Average Fines -->
     <div class="chart-wrapper">
       <% 
-        fine_chart_data = @sentencing_by_accusation.first(10).map { |row| 
-          [row['accusation_code'].truncate(30), row['avg_fine'].to_f.round(2)] 
-        }.to_h
+        fine_chart_data = @sentencing_by_accusation.first(10).map do |row|
+          code = row['accusation_code'].to_s
+          [code.truncate(30), row['avg_fine'].to_f.round(2)]
+        end.to_h
       %>
       <%= column_chart fine_chart_data,
           height: "300px",
@@ -351,11 +337,7 @@
 <!-- SECTION 5: REPEAT DEFENDANTS -->
 <div class="details-card">
   <h2>Repeat Defendants (Appearing in ≥ 2 Cases)</h2>
-    <%= link_to "Export CSV",
-      research_path(
-        request.query_parameters.merge(format: :csv, section: 'repeat_defendants')
-      ),
-      class: "btn btn-small-export" %>
+    <%= link_to "Export CSV", research_csv_path_for('repeat_defendants'), class: "btn btn-small-export" %>
   <p class="text-muted">
     People who appear as defendants in multiple cases within the selected filters.
   </p>
@@ -422,11 +404,7 @@
 <!-- SECTION 6: COURT WORKLOAD -->
 <div class="details-card">
   <h2>Court Workload</h2>
-    <%= link_to "Export CSV",
-      research_path(
-        request.query_parameters.merge(format: :csv, section: 'court_workload')
-      ),
-      class: "btn btn-small-export" %>
+    <%= link_to "Export CSV", research_csv_path_for('court_workload'), class: "btn btn-small-export" %>
   <p class="text-muted">
     Which courts are seeing the most cases within the selected filters.
   </p>
@@ -487,7 +465,7 @@
           </tr>
         <% end %>
         <tr class="total-row">
-          <td colspan="2"><strong>Total</strong></td>
+          <td colspan="3"><strong>Total</strong></td>
           <td><strong><%= total_court_cases %></strong></td>
           <td><strong>100%</strong></td>
           <td colspan="2"></td>

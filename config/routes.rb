@@ -94,6 +94,8 @@ Rails.application.routes.draw do
     end
   end
 
+  get 'research', to: 'research#index', as: :research
+  
   # Health check endpoint
   get '/health', to: proc { [200, {}, ['OK']] }
 end

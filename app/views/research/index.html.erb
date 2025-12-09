@@ -1,0 +1,587 @@
+<div class="page-header">
+  <h1>Research &amp; Analytics</h1>
+  <p class="text-muted">
+    Explore patterns in the historical court records: filter by time, court, geography,
+    accusation type, and verdict outcome.
+  </p>
+</div>
+
+<!-- FILTER PANEL -->
+<div class="details-card">
+  <h2>Filters</h2>
+
+  <%= form_with url: research_path, method: :get, local: true, class: "filter-form" do %>
+    <div class="filter-grid">
+      <div class="filter-group">
+        <label for="date_from">From Date</label>
+        <%= date_field_tag :date_from, params[:date_from], class: "form-control" %>
+      </div>
+
+      <div class="filter-group">
+        <label for="date_to">To Date</label>
+        <%= date_field_tag :date_to, params[:date_to], class: "form-control" %>
+      </div>
+
+      <div class="filter-group">
+        <label for="state">State</label>
+        <%= select_tag :state,
+              options_for_select([["All", ""]] + @states.map { |s| [s, s] }, params[:state]),
+              class: "form-control" %>
+      </div>
+
+      <div class="filter-group">
+        <label for="court_id">Court</label>
+        <%= select_tag :court_id,
+              options_for_select(
+                [["All", ""]] +
+                @courts.map { |c| ["#{c['name']} (#{c['city']}, #{c['state']})", c['court_id']] },
+                params[:court_id]
+              ),
+              class: "form-control" %>
+      </div>
+
+      <div class="filter-group">
+        <label for="accusation_code">Accusation</label>
+        <%= select_tag :accusation_code,
+              options_for_select(
+                [["All", ""]] +
+                @accusations.map { |a| [a['description'], a['accusation_code']] },
+                params[:accusation_code]
+              ),
+              class: "form-control" %>
+      </div>
+
+      <div class="filter-group">
+        <label for="verdict_code">Verdict</label>
+        <%= select_tag :verdict_code,
+              options_for_select(
+                [["All", ""]] +
+                @verdicts.map { |v| ["#{v['name']} (#{v['category']})", v['verdict_code']] },
+                params[:verdict_code]
+              ),
+              class: "form-control" %>
+      </div>
+    </div>
+
+    <div class="filter-actions">
+      <%= submit_tag "Apply Filters", class: "btn btn-primary" %>
+      <%= link_to "Clear", research_path, class: "btn btn-secondary" %>
+    </div>
+  <% end %>
+</div>
+
+<!-- SECTION 1: CASE VOLUME OVER TIME -->
+<div class="details-card">
+  <div class="card-header-main">
+    <h2>📊 Case Volume Over Time</h2>
+    <div class="card-header-actions">
+      <%= link_to "Export CSV",
+          research_path(
+            request.query_parameters.merge(format: :csv, section: "case_volume_over_time")
+          ),
+          class: "btn btn-small-export" %>
+    </div>
+  </div>
+
+  <p class="text-muted">
+    Number of cases per year, filtered by your criteria above.
+  </p>
+
+  <% if @case_volume_over_time.blank? %>
+    <p class="empty-state">No data for the selected filters.</p>
+  <% else %>
+    <!-- Visual Chart -->
+    <div class="chart-wrapper">
+      <% 
+        # Prepare data for charting
+        chart_data = @case_volume_over_time.map { |row| [row['year'].to_s, row['case_count'].to_i] }.to_h
+      %>
+      
+      <% if defined?(line_chart) %>
+        <%= line_chart chart_data, 
+            height: "300px",
+            colors: ["#667eea"],
+            library: {
+              scales: {
+                y: { beginAtZero: true, title: { display: true, text: 'Number of Cases' } },
+                x: { title: { display: true, text: 'Year' } }
+              }
+            } %>
+      <% else %>
+        <!-- Fallback: Simple bar chart with CSS -->
+        <div class="simple-chart">
+          <% max_cases = @case_volume_over_time.map { |r| r['case_count'].to_i }.max %>
+          <% @case_volume_over_time.each do |row| %>
+            <div class="chart-bar-item">
+              <span class="chart-year"><%= row['year'] %></span>
+              <div class="chart-bar-wrapper">
+                <div class="chart-bar" style="width: <%= (row['case_count'].to_f / max_cases * 100).round %>%">
+                  <%= row['case_count'] %>
+                </div>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+
+    <!-- Data Table -->
+    <table class="data-table" style="margin-top: 2rem;">
+      <thead>
+        <tr>
+          <th>Year</th>
+          <th>Case Count</th>
+          <th>% of Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% total_cases = @case_volume_over_time.sum { |r| r['case_count'].to_i } %>
+        <% @case_volume_over_time.each do |row| %>
+          <tr>
+            <td><strong><%= row['year'] || 'Unknown' %></strong></td>
+            <td><%= row['case_count'] %></td>
+            <td>
+              <% percentage = total_cases > 0 ? (row['case_count'].to_f / total_cases * 100).round(1) : 0 %>
+              <strong><%= percentage %>%</strong>
+            </td>
+          </tr>
+        <% end %>
+        <tr class="total-row">
+          <td><strong>Total</strong></td>
+          <td><strong><%= total_cases %></strong></td>
+          <td><strong>100%</strong></td>
+        </tr>
+      </tbody>
+    </table>
+  <% end %>
+</div>
+
+<!-- SECTION 2: TOP ACCUSATIONS -->
+<div class="details-card">
+  <h2>Top Accusations (by Case Count)</h2>
+    <%= link_to "Export CSV",
+      research_path(
+        request.query_parameters.merge(format: :csv, section: 'top_accusations')
+      ),
+      class: "btn btn-small-export" %>
+  <p class="text-muted">
+    Most common accusation descriptions in the dataset (top 50).
+  </p>
+
+  <% if @top_accusations.blank? %>
+    <p class="empty-state">No accusations found.</p>
+  <% else %>
+    <!-- Chart -->
+    <div class="chart-wrapper">
+      <% 
+        accusation_chart_data = @top_accusations.first(10).map { |row| 
+          [row['accusation_description'].truncate(40), row['case_count'].to_i] 
+        }.to_h
+      %>
+      <%= bar_chart accusation_chart_data,
+          height: "300px",
+          colors: ["#e74c3c"],
+          library: {
+            indexAxis: 'y',
+            scales: {
+              x: { beginAtZero: true, title: { display: true, text: 'Number of Cases' } }
+            }
+          } %>
+    </div>
+    
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Accusation</th>
+          <th>Case Count</th>
+          <th>% of Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% total_accusation_cases = @top_accusations.sum { |r| r['case_count'].to_i } %>
+        <% @top_accusations.each do |row| %>
+          <tr>
+            <td><%= row['accusation_description'] %></td>
+            <td><%= row['case_count'] %></td>
+            <td>
+              <% percentage = total_accusation_cases > 0 ? (row['case_count'].to_f / total_accusation_cases * 100).round(1) : 0 %>
+              <strong><%= percentage %>%</strong>
+            </td>
+          </tr>
+        <% end %>
+        <tr class="total-row">
+          <td><strong>Total</strong></td>
+          <td><strong><%= total_accusation_cases %></strong></td>
+          <td><strong>100%</strong></td>
+        </tr>
+      </tbody>
+    </table>
+  <% end %>
+</div>
+
+<!-- SECTION 3: VERDICT BREAKDOWN -->
+<div class="details-card">
+  <h2>Verdict Outcomes</h2>
+    <%= link_to "Export CSV",
+      research_path(
+        request.query_parameters.merge(format: :csv, section: 'verdict_breakdown')
+      ),
+      class: "btn btn-small-export" %>
+  <p class="text-muted">
+    Distribution of verdicts and categories across all matching cases.
+  </p>
+
+  <% if @verdict_breakdown.blank? %>
+    <p class="empty-state">No verdict data.</p>
+  <% else %>
+    <!-- Pie Chart -->
+    <div class="chart-wrapper">
+      <% 
+        verdict_chart_data = @verdict_breakdown.map { |row| 
+          ["#{row['verdict_name']} (#{row['verdict_category']})", row['case_count'].to_i] 
+        }.to_h
+      %>
+      <%= pie_chart verdict_chart_data,
+          height: "350px",
+          colors: ["#3498db", "#2ecc71", "#f39c12", "#e74c3c", "#9b59b6", "#1abc9c", "#34495e", "#95a5a6"],
+          library: {
+            plugins: {
+              legend: { position: 'right' }
+            }
+          } %>
+    </div>
+    
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Verdict</th>
+          <th>Category</th>
+          <th>Case Count</th>
+          <th>% of Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% total_verdict_cases = @verdict_breakdown.sum { |r| r['case_count'].to_i } %>
+        <% @verdict_breakdown.each do |row| %>
+          <tr>
+            <td><%= row['verdict_name'] || 'Unknown' %></td>
+            <td><span class="badge badge-info"><%= row['verdict_category'] || 'Unknown' %></span></td>
+            <td><%= row['case_count'] %></td>
+            <td>
+              <% percentage = total_verdict_cases > 0 ? (row['case_count'].to_f / total_verdict_cases * 100).round(1) : 0 %>
+              <strong><%= percentage %>%</strong>
+            </td>
+          </tr>
+        <% end %>
+        <tr class="total-row">
+          <td colspan="2"><strong>Total</strong></td>
+          <td><strong><%= total_verdict_cases %></strong></td>
+          <td><strong>100%</strong></td>
+        </tr>
+      </tbody>
+    </table>
+  <% end %>
+</div>
+
+<!-- SECTION 4: SENTENCING STATS BY ACCUSATION -->
+<div class="details-card">
+  <h2>Sentencing &amp; Fines by Accusation</h2>
+    <%= link_to "Export CSV",
+      research_path(
+        request.query_parameters.merge(format: :csv, section: 'sentencing_by_accusation')
+      ),
+      class: "btn btn-small-export" %>
+  <p class="text-muted">
+    Average and total fines / complainant payments per accusation
+    (only accusations appearing in ≥ 5 cases).
+  </p>
+
+  <% if @sentencing_by_accusation.blank? %>
+    <p class="empty-state">No sentencing data.</p>
+  <% else %>
+    <!-- Column Chart for Average Fines -->
+    <div class="chart-wrapper">
+      <% 
+        fine_chart_data = @sentencing_by_accusation.first(10).map { |row| 
+          [row['accusation_code'].truncate(30), row['avg_fine'].to_f.round(2)] 
+        }.to_h
+      %>
+      <%= column_chart fine_chart_data,
+          height: "300px",
+          colors: ["#f39c12"],
+          library: {
+            scales: {
+              y: { beginAtZero: true, title: { display: true, text: 'Average Fine (£/s/d)' } }
+            }
+          } %>
+    </div>
+    
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Accusation</th>
+          <th>Case Count</th>
+          <th>Avg Fine</th>
+          <th>Total Fine</th>
+          <th>Avg Paid to Complainant</th>
+          <th>Total Paid to Complainant</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @sentencing_by_accusation.each do |row| %>
+          <tr>
+            <td>
+            <% code = row['accusation_code'] %>
+            <% desc = row['accusation_description'] %>
+            <%= code.present? ? "#{desc} (#{code})" : desc %>
+            </td>
+            <td><%= row['case_count'] %></td>
+            <td><%= number_to_shillings(row['avg_fine'] || 0) %></td>
+            <td><%= number_to_shillings(row['total_fine'] || 0) %></td>
+            <td><%= number_to_shillings(row['avg_paid_to_complainant'] || 0) %></td>
+            <td><%= number_to_shillings(row['total_paid_to_complainant'] || 0) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+</div>
+
+
+<!-- SECTION 5: REPEAT DEFENDANTS -->
+<div class="details-card">
+  <h2>Repeat Defendants (Appearing in ≥ 2 Cases)</h2>
+    <%= link_to "Export CSV",
+      research_path(
+        request.query_parameters.merge(format: :csv, section: 'repeat_defendants')
+      ),
+      class: "btn btn-small-export" %>
+  <p class="text-muted">
+    People who appear as defendants in multiple cases within the selected filters.
+  </p>
+
+  <% if @repeat_defendants.blank? %>
+    <p class="empty-state">No repeat defendants.</p>
+  <% else %>
+    <!-- Bar Chart for Top Repeat Defendants -->
+    <div class="chart-wrapper">
+      <% 
+        repeat_chart_data = @repeat_defendants.first(10).map { |row| 
+          [row['full_name'], row['defendant_case_count'].to_i] 
+        }.to_h
+      %>
+      <%= bar_chart repeat_chart_data,
+          height: "300px",
+          colors: ["#e74c3c"],
+          library: {
+            indexAxis: 'y',
+            scales: {
+              x: { beginAtZero: true, title: { display: true, text: 'Number of Cases as Defendant' } }
+            }
+          } %>
+    </div>
+    
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>PersonID</th>
+          <th>Full Name</th>
+          <th>Defendant Case Count</th>
+          <th>First Case Date</th>
+          <th>Last Case Date</th>
+          <th>Time Span</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @repeat_defendants.each do |row| %>
+          <tr>
+            <td><%= row['person_id'] %></td>
+            <td><%= link_to row['full_name'], person_path(row['person_id']) %></td>
+            <td><strong><%= row['defendant_case_count'] %></strong></td>
+            <td><%= row['first_case_date'] %></td>
+            <td><%= row['last_case_date'] %></td>
+            <td>
+              <% if row['first_case_date'] && row['last_case_date'] %>
+                <% 
+                  first = Date.parse(row['first_case_date'].to_s) rescue nil
+                  last = Date.parse(row['last_case_date'].to_s) rescue nil
+                  years = first && last ? ((last - first) / 365.25).round(1) : 0
+                %>
+                <%= years %> years
+              <% else %>
+                -
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+</div>
+
+<!-- SECTION 6: COURT WORKLOAD -->
+<div class="details-card">
+  <h2>Court Workload</h2>
+    <%= link_to "Export CSV",
+      research_path(
+        request.query_parameters.merge(format: :csv, section: 'court_workload')
+      ),
+      class: "btn btn-small-export" %>
+  <p class="text-muted">
+    Which courts are seeing the most cases within the selected filters.
+  </p>
+
+  <% if @court_workload.blank? %>
+    <p class="empty-state">No court data.</p>
+  <% else %>
+    <!-- Bar Chart for Court Workload -->
+    <div class="chart-wrapper">
+      <% 
+        court_chart_data = @court_workload.map { |row| 
+          ["ID: #{row['court_id']}", row['case_count'].to_i] 
+        }.to_h
+      %>
+      <%= column_chart court_chart_data,
+          height: "300px",
+          colors: ["#9b59b6"],
+          library: {
+            scales: {
+              y: { beginAtZero: true, title: { display: true, text: 'Number of Cases' } }
+            }
+          } %>
+    </div>
+    
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>CourtID</th>
+          <th>Court</th>
+          <th>Location</th>
+          <th>Case Count</th>
+          <th>% of Total</th>
+          <th>First Case</th>
+          <th>Last Case</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% total_court_cases = @court_workload.sum { |r| r['case_count'].to_i } %>
+        <% @court_workload.each do |row| %>
+          <tr>
+            <td><%= row['court_id'] %></td>
+            <td>
+            <%= link_to court_path(row['court_id']) do %>
+                <%= row['court_name'] %>
+                <% if row['court_code'].present? %>
+                (<%= row['court_code'] %>)
+                <% end %>
+            <% end %>
+            </td>
+            <td><%= "#{row['city']}, #{row['state']}" %></td>
+            <td><strong><%= row['case_count'] %></strong></td>
+            <td>
+              <% percentage = total_court_cases > 0 ? (row['case_count'].to_f / total_court_cases * 100).round(1) : 0 %>
+              <%= percentage %>%
+            </td>
+            <td><%= row['first_case_date'] %></td>
+            <td><%= row['last_case_date'] %></td>
+          </tr>
+        <% end %>
+        <tr class="total-row">
+          <td colspan="2"><strong>Total</strong></td>
+          <td><strong><%= total_court_cases %></strong></td>
+          <td><strong>100%</strong></td>
+          <td colspan="2"></td>
+        </tr>
+      </tbody>
+    </table>
+  <% end %>
+</div>
+
+<style>
+.filter-form {
+  margin-bottom: 1rem;
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem 1.5rem;
+}
+
+.filter-group label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.filter-actions {
+  margin-top: 1rem;
+  display: flex;
+  gap: 0.75rem;
+}
+
+.empty-state {
+  padding: 2rem;
+  text-align: center;
+  color: #6c757d;
+  font-style: italic;
+}
+
+.card-header-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.card-header-main h2 {
+  margin: 0;
+}
+
+.chart-wrapper {
+  margin: 2rem 0;
+  padding: 1rem;
+  background: #f8f9fa;
+  border-radius: 8px;
+}
+
+.simple-chart {
+  padding: 1rem;
+}
+
+.chart-bar-item {
+  display: flex;
+  align-items: center;
+  margin-bottom: 0.75rem;
+  gap: 1rem;
+}
+
+.chart-year {
+  font-weight: 600;
+  min-width: 60px;
+  color: #2c3e50;
+}
+
+.chart-bar-wrapper {
+  flex: 1;
+  background: #e9ecef;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.chart-bar {
+  background: linear-gradient(90deg, #667eea, #764ba2);
+  color: white;
+  padding: 0.5rem;
+  text-align: right;
+  font-weight: bold;
+  min-width: 40px;
+  transition: width 0.3s ease;
+}
+
+.total-row {
+  border-top: 2px solid #2c3e50;
+  background: #f8f9fa;
+  font-weight: bold;
+}
+</style>

@@ -26,7 +26,7 @@
 
 Rails.application.config.content_security_policy do |policy|
   policy.default_src :self
-  policy.script_src :self
-  policy.style_src :self
+    policy.script_src :self, :https, :unsafe_inline
+    policy.style_src  :self, :https, :unsafe_inline
   # Prevents XSS attacks that could steal data
 end

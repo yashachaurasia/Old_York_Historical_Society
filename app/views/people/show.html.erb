@@ -85,6 +85,116 @@
   </p>
 </div>
 
+<!-- Relationships Section -->
+<div class="details-card">
+  <div class="section-header">
+    <h2>Relationships</h2>
+    <% if policy(Person).edit? %>
+      <button type="button" 
+              id="add-relationship-btn" 
+              data-person-id="<%= @person['person_id'] %>"
+              class="btn btn-primary btn-small">
+        + Add Relationship
+      </button>
+    <% end %>
+  </div>
+
+  <% if @relationships && @relationships.any? %>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Related Person</th>
+          <th>Relationship Type</th>
+          <th>Location</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @relationships.each do |rel| %>
+          <tr>
+            <td>
+              <%= link_to rel['related_person_name'], person_path(rel['other_person_id']) %>
+            </td>
+            <td><%= rel['display_relation']&.titleize %></td>
+            <td>
+              <%= [rel['related_city'], rel['related_state']].reject { |x| x.blank? || x == 'UNKNOWN' }.join(', ') %>
+            </td>
+            <td>
+              <% if policy(Person).edit? %>
+                <%= button_to "Remove", 
+                    person_relationship_path(@person['person_id'], rel['other_person_id']),
+                    method: :delete,
+                    data: { turbo_confirm: "Remove this relationship?" },
+                    class: "btn-small btn-danger" %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <p class="empty-state">No relationships added yet.</p>
+  <% end %>
+</div>
+
+<!-- Add Relationship Modal -->
+<div id="relationship-modal" class="modal" style="display: none;">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>Add Relationship</h3>
+      <button type="button" class="modal-close">&times;</button>
+    </div>
+    
+    <%= form_with url: person_relationships_path(@person['person_id']), method: :post, id: "add-relationship-form", class: "modal-body" do |f| %>
+      <div class="form-group">
+        <%= f.label :search, "Search for Person" %>
+        <%= f.text_field :search, id: "person-search", class: "form-control", placeholder: "Type to search...", autocomplete: "off" %>
+        <%= f.hidden_field :related_to, id: "related-to-field" %>
+        
+        <div id="search-results" class="search-results-dropdown"></div>
+        
+        <div id="selected-person-display" class="selected-person-box" style="display: none;">
+          <strong>Selected:</strong> <span id="selected-person-name"></span>
+          <button type="button" id="clear-selection" class="btn-link">Clear</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <%= f.label :relation, "Relationship Type" %>
+        <%= f.select :relation,
+            options_for_select([
+              ['Spouse', 'spouse'],
+              ['Parent', 'parent'],
+              ['Father', 'father'],
+              ['Mother', 'mother'],
+              ['Daughter', 'daughter'],
+              ['Son', 'son'],
+              ['Brother', 'brother'],
+              ['Sister', 'sister'],
+              ['Uncle', 'uncle'],
+              ['Aunt', 'aunt'],
+              ['Child', 'child'],
+              ['Sibling', 'sibling'],
+              ['Guardian', 'guardian'],
+              ['Friend', 'friend'],
+              ['Dependent', 'dependent'],
+              ['Family Member', 'family member'],
+              ['Business Partner', 'business_partner'],
+              ['Colleague', 'colleague'],
+              ['Other', 'other']
+            ]),
+            { prompt: "Select relationship type" },
+            { class: "form-control", required: true } %>
+      </div>
+
+      <div class="modal-footer">
+        <%= f.submit "Add Relationship", class: "btn btn-primary" %>
+        <button type="button" class="btn btn-secondary modal-cancel">Cancel</button>
+      </div>
+    <% end %>
+  </div>
+</div>
+
 <%# Statistics Card - Using Stored Functions %>
 <div class="details-card">
   <h2>Case Statistics</h2>
@@ -101,7 +211,7 @@
     
     <div class="stat-item">
       <dt>Total Court Fees:</dt>
-      <dd class="stat-value"><%= number_to_currency(@person_stats['total_court_fees']) %></dd>
+      <dd class="stat-value"><%= lsd_from_shillings(@person_stats['total_court_fees']) %></dd>
     </div>
     
     <div class="stat-item">
@@ -115,6 +225,53 @@
     </div>
   </div>
 </div>
+
+<%# ================= Defendant Summary (from view / stats) ================= %>
+<% if @defendant_summary && @defendant_summary['total_defendant_cases'].to_i > 0 %>
+  <div class="details-card">
+    <h2>⚖️ Defendant Summary</h2>
+    <dl class="details-grid">
+      <dt>Total Defendant Cases:</dt>
+      <dd><%= @defendant_summary['total_defendant_cases'] %></dd>
+
+      <dt>Accusation Types:</dt>
+      <dd>
+        <% types = @defendant_summary['accusation_types'] %>
+        <% if types.present? %>
+          <% short = truncate(types, length: 80, separator: ', ') %>
+
+          <details class="accusations-details">
+            <summary>
+              <span class="badge badge-secondary badge-long-text">
+                <%= short %>
+              </span>
+              <% if short != types %>
+                <span class="show-more-label"></span>
+              <% end %>
+            </summary>
+
+            <% if short != types %>
+              <div class="accusations-full">
+                <span class="badge badge-secondary badge-long-text">
+                  <%= types %>
+                </span>
+              </div>
+            <% end %>
+          </details>
+        <% else %>
+          N/A
+        <% end %>
+      </dd>
+
+      <dt>First Case:</dt>
+      <dd><%= @defendant_summary['first_case_date']&.strftime('%Y-%m-%d') || 'N/A' %></dd>
+
+      <dt>Most Recent Case:</dt>
+      <dd><%= @defendant_summary['last_case_date']&.strftime('%Y-%m-%d') || 'N/A' %></dd>
+    </dl>
+  </div>
+<% end %>
+<%# ======================================================================== %>
 
 <%# Case History - Using Stored Procedure sp_GetPersonHistory %>
 <div class="details-card">
@@ -162,6 +319,406 @@
 </div>
 
 <style>
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.empty-state {
+  padding: 2rem;
+  text-align: center;
+  color: #6c757d;
+  font-style: italic;
+}
+
+/* Modal Styles */
+.modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.5);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-content {
+  background: white;
+  border-radius: 12px;
+  width: 90%;
+  max-width: 700px;
+  max-height: 90vh;
+  overflow: hidden;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-header {
+  padding: 1.5rem 2rem;
+  border-bottom: 2px solid #e9ecef;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+.modal-header h3 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.modal-close {
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  font-size: 1.8rem;
+  cursor: pointer;
+  color: white;
+  line-height: 1;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.modal-close:hover {
+  background: rgba(255, 255, 255, 0.3);
+  transform: rotate(90deg);
+}
+
+.modal-body {
+  padding: 2rem;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.modal-footer {
+  padding: 1.5rem 2rem;
+  border-top: 2px solid #e9ecef;
+  background: #f8f9fa;
+  display: flex;
+  gap: 1rem;
+  justify-content: flex-end;
+}
+
+.form-group {
+  position: relative;
+  margin-bottom: 1.5rem;
+}
+
+/* Search Results Table */
+.search-results-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  max-height: 650px;
+  overflow: hidden;
+  z-index: 1000;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+  display: none;
+  margin-top: 0.5rem;
+}
+
+.search-info {
+  padding: 0.85rem 1rem;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 0.3px;
+}
+
+.search-error {
+  color: #721c24;
+  background: #f8d7da;
+  border: 1px solid #f5c6cb;
+  padding: 1.5rem;
+  margin: 1rem;
+  border-radius: 8px;
+  text-align: center;
+  font-weight: 600;
+}
+
+.table-wrapper {
+  overflow-y: auto;
+  max-height: 550px;
+  background: white;
+}
+
+.search-results-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.875rem;
+  background: white;
+}
+
+.search-results-table thead {
+  background: linear-gradient(to bottom, #34495e 0%, #2c3e50 100%);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+
+.search-results-table th {
+  padding: 1rem 0.85rem;
+  text-align: left;
+  font-weight: 700;
+  color: white;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  border-bottom: 3px solid #667eea;
+  white-space: nowrap;
+}
+
+.search-results-table tbody {
+  background: white;
+}
+
+.search-result-row {
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border-bottom: 1px solid #e9ecef;
+  background: white;
+}
+
+.search-result-row:hover {
+  background: linear-gradient(to right, #f0f4ff 0%, #e8eeff 100%);
+  box-shadow: inset 5px 0 0 #667eea;
+}
+
+.search-result-row:active {
+  background: #d4edda !important;
+}
+
+.search-result-row:last-child {
+  border-bottom: none;
+}
+
+.search-result-row td {
+  padding: 1.1rem 0.85rem;
+  vertical-align: top;
+  line-height: 1.6;
+  border-right: 1px solid #f0f0f0;
+}
+
+.search-result-row td:last-child {
+  border-right: none;
+}
+
+.name-cell {
+  min-width: 180px;
+  max-width: 220px;
+}
+
+.person-name {
+  font-weight: 700;
+  color: #2c3e50;
+  font-size: 1rem;
+  margin-bottom: 0.35rem;
+  line-height: 1.3;
+  display: block;
+}
+
+.alias-text {
+  color: #6c757d;
+  font-size: 0.8rem;
+  font-style: italic;
+  margin-top: 0.25rem;
+  display: block;
+}
+
+.status-cell {
+  text-align: center;
+  min-width: 100px;
+  width: 110px;
+  padding: 1.1rem 0.5rem !important;
+}
+
+.result-status {
+  display: inline-block;
+  padding: 0.4rem 0.9rem;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.status-living {
+  background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+  color: #155724;
+  border: 1.5px solid #b1dfbb;
+}
+
+.status-deceased {
+  background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
+  color: #721c24;
+  border: 1.5px solid #f1b0b7;
+}
+
+.age-cell {
+  min-width: 140px;
+  max-width: 180px;
+  color: #495057;
+}
+
+.age-cell strong {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: #2c3e50;
+}
+
+.age-cell em {
+  color: #95a5a6;
+  font-style: italic;
+}
+
+.date-info {
+  font-size: 0.8rem;
+  color: #6c757d;
+  margin-top: 0.3rem;
+  line-height: 1.4;
+  display: block;
+}
+
+.location-cell {
+  min-width: 160px;
+  max-width: 240px;
+  color: #495057;
+  line-height: 1.6;
+  font-size: 0.85rem;
+}
+
+.location-cell br {
+  content: "";
+  display: block;
+  margin: 0.2rem 0;
+}
+
+.no-data {
+  color: #95a5a6;
+  font-style: italic;
+}
+
+.cases-cell {
+  min-width: 280px;
+  max-width: 400px;
+  color: #495057;
+}
+
+.case-summary {
+  margin-bottom: 0.6rem;
+  color: #2c3e50;
+  display: block;
+}
+
+.case-summary strong {
+  color: #667eea;
+  font-size: 0.95rem;
+}
+
+.case-detail {
+  font-size: 0.8rem;
+  color: #6c757d;
+  margin-top: 0.35rem;
+  line-height: 1.5;
+  padding-left: 1.5rem;
+  display: block;
+}
+
+/* Scrollbar for table wrapper */
+.table-wrapper::-webkit-scrollbar {
+  width: 10px;
+}
+
+.table-wrapper::-webkit-scrollbar-track {
+  background: #f8f9fa;
+  border-radius: 0 0 8px 0;
+}
+
+.table-wrapper::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+  border-radius: 5px;
+}
+
+.table-wrapper::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #764ba2 0%, #667eea 100%);
+}
+
+.selected-person-box {
+  margin-top: 0.75rem;
+  padding: 1rem 1.25rem;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-radius: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+  animation: slideIn 0.3s ease;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.selected-person-box strong {
+  font-weight: 600;
+  opacity: 0.9;
+  margin-right: 0.5rem;
+}
+
+#selected-person-name {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.btn-link {
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  color: white;
+  cursor: pointer;
+  padding: 0.4rem 0.9rem;
+  border-radius: 6px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.25s ease;
+  font-size: 0.85rem;
+}
+
+.btn-link:hover {
+  background: white;
+  color: #764ba2;
+  border-color: white;
+  transform: scale(1.05);
+}
+
 .badge {
   display: inline-block;
   padding: 0.25rem 0.75rem;
@@ -231,5 +788,48 @@
   font-size: 1.5rem;
   font-weight: bold;
   color: #495057;
+}
+
+/* Defendant summary – accusation types collapse/expand */
+.accusations-details {
+  max-width: 360px;
+}
+
+/* Make summary look nice and clickable */
+.accusations-details summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.accusations-details summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Label text under the badge: Show more / Show less */
+.accusations-details .show-more-label::before {
+  content: 'Show more';
+  color: #3498db;
+  font-size: 0.8rem;
+  text-decoration: underline;
+}
+
+.accusations-details[open] .show-more-label::before {
+  content: 'Show less';
+}
+
+/* Full text container spacing */
+.accusations-full {
+  margin-top: 0.35rem;
+}
+
+/* Make long badges wrap nicely */
+.badge-long-text {
+  max-width: 360px;
+  white-space: normal;
+  text-align: left;
+  display: inline-block;
 }
 </style>

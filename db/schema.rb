@@ -21,9 +21,6 @@ ActiveRecord::Schema[7.2].define(version: 2025_12_02_233923) do
     t.bigint "case_id", null: false, unsigned: true
     t.string "accusation_code", limit: 100, null: false
     t.text "evidence", default: "UNKNOWN"
-    t.string "Unnamed: 3", limit: 50
-    t.string "accusation_description", limit: 50
-    t.string "accusation_code.1", limit: 50
     t.index ["accusation_code"], name: "idx_caseAccusation_code"
   end
 
@@ -56,13 +53,12 @@ ActiveRecord::Schema[7.2].define(version: 2025_12_02_233923) do
 
   create_table "courtCase", primary_key: "case_id", id: { type: :bigint, unsigned: true }, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "temp_case_id", limit: 100
-    t.date "case_created_date", default: -> { "curdate()" }, null: false
-    t.date "case_updated_date", default: -> { "curdate()" }, null: false
+    t.date "case_created_date"
+    t.date "case_updated_date"
     t.decimal "court_fees", precision: 10, scale: 2, default: "0.0"
     t.bigint "court_id", unsigned: true
-    t.index ["case_created_date", "case_updated_date"], name: "idx_case_dates"
+    t.index ["case_created_date"], name: "idx_case_creation_dates"
     t.index ["court_id", "case_created_date"], name: "idx_case_court"
-    t.check_constraint "`case_updated_date` >= `case_created_date`", name: "chk_case_dates"
     t.check_constraint "`court_fees` >= 0", name: "court_fees"
   end
 
@@ -75,6 +71,7 @@ ActiveRecord::Schema[7.2].define(version: 2025_12_02_233923) do
     t.decimal "fine_amount", precision: 10, scale: 2, default: "0.0"
     t.decimal "bond_paid", precision: 10, scale: 2, default: "0.0"
     t.decimal "paid_to_complainant", precision: 10, scale: 2, default: "0.0"
+    t.integer "Temp Case"
     t.index ["is_final", "judgement_date"], name: "idx_judgement_final"
     t.index ["punishment_code"], name: "idx_judgement_punishment"
     t.index ["verdict_code", "judgement_date"], name: "idx_judgement_verdict"
@@ -117,7 +114,7 @@ ActiveRecord::Schema[7.2].define(version: 2025_12_02_233923) do
     t.index ["date_of_birth"], name: "idx_person_dob"
     t.index ["last_name", "first_name"], name: "idx_person_name"
     t.index ["state", "county", "city"], name: "idx_person_location"
-    t.check_constraint "`age` >= 0 and `age` <= 150", name: "age"
+    t.check_constraint "`age` is null or `age` >= 0 and `age` <= 150", name: "age"
     t.check_constraint "`date_of_death` is null or `date_of_death` >= `date_of_birth`", name: "date_of_death"
     t.check_constraint "`state` = 'UNKNOWN' or char_length(`state`) = 2", name: "state"
     t.check_constraint "`zip` = 'UNKNOWN' or `zip` regexp '^[0-9]{5}(-[0-9]{4})?$'", name: "zip"
@@ -134,10 +131,9 @@ ActiveRecord::Schema[7.2].define(version: 2025_12_02_233923) do
   create_table "relationship", primary_key: ["related_id", "related_to"], charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "related_id", null: false, unsigned: true
     t.bigint "related_to", null: false, unsigned: true
-    t.string "relation", limit: 100, default: "UNKNOWN", null: false
-    t.index ["related_id", "relation"], name: "idx_relationship_lookup"
-    t.index ["related_to", "relation"], name: "idx_relationship_reverse"
-    t.check_constraint "`relation` in ('spouse','parent','child','sibling','guardian','dependent','family member','other','business_partner','colleague','UNKNOWN')", name: "relation"
+    t.string "relation", limit: 100
+    t.index ["related_id"], name: "idx_relationship_lookup"
+    t.index ["related_to"], name: "idx_relationship_reverse"
   end
 
   create_table "users", charset: "utf8mb3", collation: "utf8mb3_general_ci", force: :cascade do |t|

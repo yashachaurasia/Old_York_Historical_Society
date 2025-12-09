@@ -3,10 +3,21 @@ class AccusationsController < ApplicationController
 
   def index
     authorize Accusation
+
+    @stats = StatisticsService.get_dashboard_stats;
+
+    # Pagination setup
+    page = params[:page].to_i
+    page = 1 if page < 1
+    per_page = 15
+    offset = (page - 1) * per_page
+
     # Add filters support
     filters = {
       active: params[:active],
-      search: params[:search]
+      search: params[:search],
+      limit: per_page,
+      offset: offset
     }.compact
     
     @accusations = AccusationService.find_all(filters)

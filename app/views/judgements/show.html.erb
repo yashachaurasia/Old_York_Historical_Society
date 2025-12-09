@@ -30,13 +30,13 @@
     <dd><%= @judgement.punishment.description %></dd>
     
     <dt>Fine Amount:</dt>
-    <dd><%= number_to_currency(@judgement.fine_amount) %></dd>
+    <dd><%= lsd_from_shillings(@judgement.fine_amount) %></dd>
     
     <dt>Bond Paid:</dt>
-    <dd><%= number_to_currency(@judgement.bond_paid) %></dd>
+    <dd><%= lsd_from_shillings(@judgement.bond_paid) %></dd>
     
     <dt>Paid to Complainant:</dt>
-    <dd><%= number_to_currency(@judgement.paid_to_complainant) %></dd>
+    <dd><%= lsd_from_shillings(@judgement.paid_to_complainant) %></dd>
     
     <dt>Is Final:</dt>
     <dd><%= @judgement.is_final ? "Yes" : "No" %></dd>

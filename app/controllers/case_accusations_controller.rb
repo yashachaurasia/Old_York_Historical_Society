@@ -14,58 +14,97 @@ class CaseAccusationsController < ApplicationController
     authorize CaseAccusation
     @case_accusation = {}
     @court_cases = CourtCaseService.find_all
-    @accusations = AccusationService.find_all
+    @accusations = AccusationService.find_active
   end
 
   def create
     authorize CaseAccusation
     
+    # Extract params from either modal submission or regular form
+    case_id = params[:case_id] || params[:case_accusation][:case_id]
+    accusation_code = params[:accusation_code] || params[:case_accusation][:accusation_code]
+    evidence = params[:evidence] || params[:case_accusation][:evidence]
+    
+    if case_id.blank? || accusation_code.blank?
+      redirect_back(
+        fallback_location: court_cases_path,
+        alert: 'Missing required fields: case or accusation.'
+      )
+      return
+    end
+    
     begin
-      CaseAccusationService.create(case_accusation_params)
-      redirect_to case_accusations_url, notice: 'Case accusation was successfully created.'
+      CaseAccusationService.create(
+        case_id: case_id.to_i,
+        accusation_code: accusation_code,
+        evidence: evidence || 'UNKNOWN'
+      )
+      
+      redirect_back(
+        fallback_location: court_case_path(case_id),
+        notice: 'Accusation added successfully.'
+      )
     rescue => e
-      flash.now[:alert] = "Error creating case accusation: #{e.message}"
-      @court_cases = CourtCaseService.find_all
-      @accusations = AccusationService.find_all
-      render :new, status: :unprocessable_entity
+      Rails.logger.error "CaseAccusation create error: #{e.message}"
+      redirect_back(
+        fallback_location: court_case_path(case_id),
+        alert: "Error adding accusation: #{e.message}"
+      )
     end
   end
 
   def edit
     authorize CaseAccusation
     @court_cases = CourtCaseService.find_all
-    @accusations = AccusationService.find_all
+    @accusations = AccusationService.find_active
   end
 
   def update
     authorize CaseAccusation
     
     begin
-      CaseAccusationService.update(params[:case_id], params[:accusation_code], case_accusation_params)
-      redirect_to case_accusations_url, notice: 'Case accusation was successfully updated.'
+      CaseAccusationService.update(
+        params[:case_id],
+        params[:accusation_code],
+        case_accusation_params
+      )
+      redirect_to case_accusations_path, notice: 'Case accusation updated successfully.'
     rescue => e
-      flash.now[:alert] = "Error updating case accusation: #{e.message}"
-      @court_cases = CourtCaseService.find_all
-      @accusations = AccusationService.find_all
-      render :edit, status: :unprocessable_entity
+      redirect_back(
+        fallback_location: case_accusations_path,
+        alert: "Error updating accusation: #{e.message}"
+      )
     end
   end
 
   def destroy
     authorize CaseAccusation
     
+    case_id = params[:case_id]
+    accusation_code = params[:accusation_code] || params[:id]
+    
     begin
-      CaseAccusationService.delete(params[:case_id], params[:accusation_code])
-      redirect_to case_accusations_url, notice: 'Case accusation was successfully deleted.'
+      CaseAccusationService.delete(case_id, accusation_code)
+      
+      redirect_back(
+        fallback_location: court_case_path(case_id),
+        notice: 'Accusation removed successfully.'
+      )
     rescue => e
-      redirect_to case_accusations_url, alert: "Error deleting case accusation: #{e.message}"
+      redirect_back(
+        fallback_location: court_case_path(case_id),
+        alert: "Error removing accusation: #{e.message}"
+      )
     end
   end
 
   private
 
   def set_case_accusation
-    @case_accusation = CaseAccusationService.find_by_composite_key(params[:case_id], params[:accusation_code])
+    case_id = params[:case_id]
+    accusation_code = params[:accusation_code] || params[:id]
+    
+    @case_accusation = CaseAccusationService.find_by_composite_key(case_id, accusation_code)
     unless @case_accusation
       redirect_to case_accusations_path, alert: 'Case accusation not found'
     end

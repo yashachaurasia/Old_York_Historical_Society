@@ -3,9 +3,21 @@ class CourtsController < ApplicationController
 
   def index
     authorize Court
+
+    @stats = StatisticsService.get_dashboard_stats;
+
+    # Pagination setup
+    page = params[:page].to_i
+    page = 1 if page < 1
+    per_page = 15
+    offset = (page - 1) * per_page
+
+    # Add filters support
     filters = {
       state: params[:state],
-      city: params[:city]
+      city: params[:city],
+      limit: per_page,
+      offset: offset
     }.compact
     
     @courts = CourtService.find_all(filters)

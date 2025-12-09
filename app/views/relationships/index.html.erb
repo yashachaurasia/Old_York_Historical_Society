@@ -1,7 +1,55 @@
 <div class="page-header">
   <h1>Relationships</h1>
-  <% if policy(Relationship).new? %>
-    <%= link_to "New Relationship", new_relationship_path, class: "btn btn-primary" %>
+</div>
+
+<%
+  page = params[:page].to_i
+  page = 1 if page < 1
+  per_page = 15
+
+  total_cases     = (@stats && @stats['relationships_count']).to_i
+  total_displayed = @relationships_all.length
+
+  if total_cases > 0
+    start_record = (page - 1) * per_page + 1
+    end_record   = [start_record + total_displayed - 1, total_cases].min
+  else
+    start_record = 0
+    end_record   = 0
+  end
+%>
+
+<!-- Pagination Controls -->
+<div class="pagination-controls">
+  <div class="pagination-buttons">
+    <% if page > 1 %>
+      <%= link_to "← Previous",
+                  relationships_path(params.permit(:person_id, :relation).merge(page: page - 1)),
+                  class: "btn btn-primary" %>
+    <% else %>
+      <span class="btn btn-secondary disabled">← Previous</span>
+    <% end %>
+    
+    <span class="page-indicator">Page <%= page %></span>
+    
+    <% if total_cases > page * per_page %>
+      <%= link_to "Next →",
+                  relationships_path(params.permit(:person_id, :relation).merge(page: page + 1)),
+                  class: "btn btn-primary" %>
+    <% else %>
+      <span class="btn btn-secondary disabled">Next →</span>
+    <% end %>
+  </div>
+</div>
+
+<div class="pagination-info">
+  <% if total_cases > 0 %>
+    <p>
+      Showing <%= start_record %> - <%= end_record %> of
+      <strong><%= total_cases %></strong> records (Page <%= page %>)
+    </p>
+  <% else %>
+    <p>No cases found</p>
   <% end %>
 </div>
 
@@ -9,27 +57,201 @@
   <thead>
     <tr>
       <th>Person</th>
-      <th>Relationship</th>
       <th>Related To</th>
+      <th>Relation</th>
       <th>Actions</th>
     </tr>
   </thead>
   <tbody>
-    <% @relationships.each do |relationship| %>
+    <% if @relationships_all.blank? %>
       <tr>
-        <td><%= link_to "#{relationship.person.first_name} #{relationship.person.last_name}", relationship.person %></td>
-        <td><%= relationship.relation.titleize %></td>
-        <td><%= link_to "#{relationship.related_person.first_name} #{relationship.related_person.last_name}", relationship.related_person %></td>
-        <td class="actions">
-          <%= link_to "View Person 1", relationship.person, class: "btn-small" %>
-          <%= link_to "View Person 2", relationship.related_person, class: "btn-small" %>
-          <% if policy(relationship).destroy? %>
-            <%= link_to "Delete", relationship_path(related_id: relationship.related_id, related_to: relationship.related_to), 
-                data: { turbo_method: :delete, turbo_confirm: "Delete this relationship?" }, 
-                class: "btn-small btn-danger" %>
-          <% end %>
-        </td>
+        <td colspan="4" class="text-center">No relationships found</td>
       </tr>
+    <% else %>
+      <% @relationships_all.each do |relationship| %>
+        <% person1_name =
+             relationship['person1_name'].presence ||
+             [relationship['person1_first_name'], relationship['person1_last_name']].compact.join(' ').presence ||
+             "Person ##{relationship['related_id']}" %>
+
+        <% person2_name =
+             relationship['person2_name'].presence ||
+             [relationship['person2_first_name'], relationship['person2_last_name']].compact.join(' ').presence ||
+             "Person ##{relationship['related_to']}" %>
+
+        <tr>
+          <!-- Person 1 -->
+          <td>
+            <%= link_to person1_name,
+                        person_path(relationship['related_id']),
+                        class: "link-underline" %>
+            <% if relationship['person1_city'].present? || relationship['person1_state'].present? %>
+              <br>
+              <span class="text-muted">
+                <%= [relationship['person1_city'], relationship['person1_state']].compact.join(', ') %>
+              </span>
+            <% end %>
+          </td>
+
+          <!-- Person 2 -->
+          <td>
+            <%= link_to person2_name,
+                        person_path(relationship['related_to']),
+                        class: "link-underline" %>
+            <% if relationship['person2_city'].present? || relationship['person2_state'].present? %>
+              <br>
+              <span class="text-muted">
+                <%= [relationship['person2_city'], relationship['person2_state']].compact.join(', ') %>
+              </span>
+            <% end %>
+          </td>
+
+          <!-- Relation -->
+          <td><%= (relationship['relation'] || 'UNKNOWN').to_s.titleize %></td>
+
+          <!-- Actions -->
+          <td class="actions">
+            <%= link_to "View Person 1",
+                        person_path(relationship['related_id']),
+                        class: "btn-small" %>
+
+            <%= link_to "View Person 2",
+                        person_path(relationship['related_to']),
+                        class: "btn-small" %>
+
+            <%# If you keep a standalone destroy route with composite key: %>
+            <% if policy(Relationship).destroy? %>
+              <%= button_to "Delete",
+                            relationship_composite_path(
+                              related_id: relationship['related_id'],
+                              related_to: relationship['related_to']
+                            ),
+                            method: :delete,
+                            data: { turbo_confirm: "Delete this relationship?" },
+                            class: "btn-small btn-danger" %>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
     <% end %>
   </tbody>
 </table>
+
+<!-- Pagination Controls -->
+<div class="pagination-controls">
+  <div class="pagination-buttons">
+    <% if page > 1 %>
+      <%= link_to "← Previous",
+                  relationships_path(params.permit(:person_id, :relation).merge(page: page - 1)),
+                  class: "btn btn-primary" %>
+    <% else %>
+      <span class="btn btn-secondary disabled">← Previous</span>
+    <% end %>
+    
+    <span class="page-indicator">Page <%= page %></span>
+    
+    <% if total_cases > page * per_page %>
+      <%= link_to "Next →",
+                  relationships_path(params.permit(:person_id, :relation).merge(page: page + 1)),
+                  class: "btn btn-primary" %>
+    <% else %>
+      <span class="btn btn-secondary disabled">Next →</span>
+    <% end %>
+  </div>
+  
+  <div class="per-page-selector">
+    <span>Records per page: <%= per_page %></span>
+  </div>
+</div>
+
+<style>
+.filter-card {
+  background: white;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.inactive-row {
+  opacity: 0.6;
+  background-color: #f8f9fa;
+}
+
+code {
+  background: #ecf0f1;
+  padding: 0.25rem 0.5rem;
+  border-radius: 3px;
+  font-family: 'Courier New', monospace;
+  font-size: 0.9rem;
+  color: #2c3e50;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.badge-success {
+  background: #28a745;
+  color: white;
+}
+
+.badge-secondary {
+  background: #6c757d;
+  color: white;
+}
+
+.btn-small {
+  font-size: 0.85rem;
+  padding: 0.4rem 0.7rem;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.3s;
+  text-decoration: none;
+  display: inline-block;
+  background: #ecf0f1;
+  color: #2c3e50;
+  white-space: nowrap;
+}
+
+.btn-warning {
+  background: #ffc107;
+  color: #212529;
+}
+
+.btn-warning:hover {
+  background: #e0a800;
+}
+
+.btn-success {
+  background: #28a745;
+  color: white;
+}
+
+.btn-success:hover {
+  background: #218838;
+}
+
+.btn-danger {
+  background: #e74c3c;
+  color: white;
+}
+
+.btn-danger:hover {
+  background: #c0392b;
+}
+
+.btn-secondary {
+  background: #95a5a6;
+  color: white;
+}
+
+.btn-secondary:hover {
+  background: #7f8c8d;
+}
+</style>

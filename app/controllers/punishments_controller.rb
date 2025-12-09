@@ -3,11 +3,22 @@ class PunishmentsController < ApplicationController
 
   def index
     authorize Punishment
+
+    @stats = StatisticsService.get_dashboard_stats;
+
+    # Pagination setup
+    page = params[:page].to_i
+    page = 1 if page < 1
+    per_page = 15
+    offset = (page - 1) * per_page
+
     # Add filters support
     filters = {
       active: params[:active],
-      search: params[:search]
-    }.compact
+      search: params[:search],
+      limit: per_page,
+      offset: offset
+    }.compact 
     
     @punishments = PunishmentService.find_all(filters)
   end

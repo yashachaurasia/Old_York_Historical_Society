@@ -3,7 +3,7 @@ class HomeController < ApplicationController
 
   def index
     if user_signed_in?
-      redirect_to people_path
+      redirect_to court_cases_path
     end
   end
 end

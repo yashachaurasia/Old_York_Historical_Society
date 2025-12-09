@@ -72,7 +72,7 @@
             <td><%= link_to judgement['case_id'], court_case_path(judgement['case_id']) %></td>
             <td><%= judgement['verdict_by'] %></td>
             <td><%= judgement['judgement_date']&.strftime("%Y-%m-%d") || "-" %></td>
-            <td><%= number_to_currency(judgement['fine_amount']) %></td>
+            <td><%= lsd_from_shillings(judgement['fine_amount']) %></td>
             <td><%= link_to "View Case", court_case_path(judgement['case_id']), class: "btn-small" %></td>
           </tr>
         <% end %>

@@ -1,0 +1,491 @@
+<!-- app/views/court_cases/_admin_modals.html.erb -->
+<!-- This partial contains ONLY the modals, no tables or other content -->
+
+<!-- Participant Modal -->
+<div id="participant-modal" class="modal modal-hidden">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>Add Participant</h3>
+      <button type="button" class="modal-close">&times;</button>
+    </div>
+    <%= form_with url: participations_path, method: :post, class: "modal-body" do |f| %>
+      <%= f.hidden_field :case_id, value: @court_case['case_id'] %>
+      
+      <div class="form-group">
+        <%= f.label :search, "Search for Person" %>
+        <%= f.text_field :search, id: "participant-person-search", class: "form-control", placeholder: "Type to search...", autocomplete: "off" %>
+        <%= f.hidden_field :person_id, id: "participant-person-id" %>
+        <div id="participant-search-results" class="search-results-dropdown"></div>
+        <div id="participant-selected-display" class="selected-person-box" style="display: none;">
+          <strong>Selected:</strong> <span id="participant-selected-name"></span>
+          <button type="button" id="participant-clear-selection" class="btn-link">Clear</button>
+        </div>
+      </div>
+      
+      <div class="form-group">
+        <%= f.label :participant_type, "Role in Case" %>
+        <%= f.select :participant_type, 
+            options_for_select([
+              ['Defendant', 'defendant'],
+              ['Complainant', 'complainant'],
+              ['Witness', 'witness'],
+              ['Attorney', 'attorney'],
+              ['Judge', 'judge'],
+              ['Jury', 'jury'],
+              ['Clerk', 'clerk']
+            ]),
+            { prompt: "Select role" }, 
+            { class: "form-control", required: true } %>
+      </div>
+      
+      <div class="form-group">
+        <label class="checkbox-wrapper">
+          <%= f.check_box :proxy, class: "form-checkbox" %>
+          <span class="checkbox-label">Acting as Proxy</span>
+        </label>
+      </div>
+      
+      <div class="modal-footer">
+        <%= f.submit "Add Participant", class: "btn btn-primary" %>
+        <button type="button" class="btn btn-secondary modal-cancel">Cancel</button>
+      </div>
+    <% end %>
+  </div>
+</div>
+
+<!-- Accusation Modal -->
+<div id="accusation-modal" class="modal modal-hidden">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>Add Accusation</h3>
+      <button type="button" class="modal-close">&times;</button>
+    </div>
+    <%= form_with url: case_accusations_path, method: :post, class: "modal-body" do |f| %>
+      <%= f.hidden_field :case_id, value: @court_case['case_id'] %>
+      
+      <div class="form-group">
+        <%= f.label :accusation_code, "Accusation" %>
+        <%= f.select :accusation_code, 
+            options_for_select(@all_accusations&.map { |a| ["#{a['accusation_code']} - #{a['description']}", a['accusation_code']] } || []),
+            { prompt: "Select accusation" }, 
+            { class: "form-control", required: true } %>
+      </div>
+      
+      <div class="form-group">
+        <%= f.label :evidence, "Evidence Details" %>
+        <%= f.text_area :evidence, class: "form-control", rows: 4, placeholder: "Enter evidence details..." %>
+      </div>
+      
+      <div class="modal-footer">
+        <%= f.submit "Add Accusation", class: "btn btn-primary" %>
+        <button type="button" class="btn btn-secondary modal-cancel">Cancel</button>
+      </div>
+    <% end %>
+  </div>
+</div>
+
+<!-- Citation Modal -->
+<div id="citation-modal" class="modal modal-hidden">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>Add Citation</h3>
+      <button type="button" class="modal-close">&times;</button>
+    </div>
+    <%= form_with url: case_citations_path, method: :post, class: "modal-body" do |f| %>
+      <%= f.hidden_field :case_id, value: @court_case['case_id'] %>
+      
+      <div class="form-group">
+        <%= f.label :citation_code, "Citation" %>
+        <%= f.select :citation_code, 
+            options_for_select(@all_citations&.map { |c| ["#{c['citation_code']} - #{c['description']}", c['citation_code']] } || []),
+            { prompt: "Select citation" }, 
+            { class: "form-control", required: true } %>
+      </div>
+      
+      <div class="form-group">
+        <%= f.label :notes, "Citation Notes" %>
+        <%= f.text_area :notes, class: "form-control", rows: 4, placeholder: "Enter notes..." %>
+      </div>
+      
+      <div class="modal-footer">
+        <%= f.submit "Add Citation", class: "btn btn-primary" %>
+        <button type="button" class="btn btn-secondary modal-cancel">Cancel</button>
+      </div>
+    <% end %>
+  </div>
+</div>
+
+<!-- Judgement Modal -->
+<% judgement      = @case_details[:judgement] %>
+<% has_judgement  = judgement.present? %>
+<% judgement_case_id = @court_case['case_id'] %>
+
+<div id="judgement-modal" class="modal modal-hidden">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3><%= has_judgement ? 'Edit' : 'Add' %> Judgement</h3>
+      <button type="button" class="modal-close">&times;</button>
+    </div>
+
+    <%= form_with url: (has_judgement ? judgement_path(judgement_case_id) : judgements_path),
+                  method: (has_judgement ? :patch : :post),
+                  class: "modal-body" do |f| %>
+
+      <!-- Always send case_id so the controller can associate it -->
+      <%= f.hidden_field :case_id, value: @court_case['case_id'] %>
+
+      <div class="form-row">
+        <div class="form-group">
+          <%= f.label :verdict_code, "Verdict" %>
+          <%= f.select :verdict_code,
+              options_for_select(
+                (@all_verdicts || []).map { |v| [v['name'], v['verdict_code']] },
+                judgement&.dig('verdict_code')
+              ),
+              { prompt: "Select verdict" },
+              { class: "form-control", required: true } %>
+        </div>
+
+        <div class="form-group">
+          <%= f.label :punishment_code, "Punishment" %>
+          <%= f.select :punishment_code,
+              options_for_select(
+                (@all_punishments || []).map { |p| ["#{p['punishment_code']} - #{p['description']}", p['punishment_code']] },
+                judgement&.dig('punishment_code')
+              ),
+              { prompt: "Select punishment" },
+              { class: "form-control", required: true } %>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <%= f.label :verdict_by, "Decided By" %>
+          <%= f.text_field :verdict_by,
+                value: judgement&.dig('verdict_by'),
+                class: "form-control",
+                required: true %>
+        </div>
+
+        <div class="form-group">
+          <%= f.label :judgement_date %>
+          <%= f.date_field :judgement_date,
+                value: (judgement&.dig('judgement_date') || Date.current),
+                class: "form-control" %>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <%= f.label :fine_amount, "Fine Amount (shillings)" %>
+          <%= f.number_field :fine_amount,
+                value: judgement&.dig('fine_amount') || 0,
+                step: 0.01,
+                min: 0,
+                class: "form-control" %>
+        </div>
+
+        <div class="form-group">
+          <%= f.label :bond_paid, "Bond Paid (shillings)" %>
+          <%= f.number_field :bond_paid,
+                value: judgement&.dig('bond_paid') || 0,
+                step: 0.01,
+                min: 0,
+                class: "form-control" %>
+        </div>
+
+        <div class="form-group">
+          <%= f.label :paid_to_complainant, "Paid to Complainant (shillings)" %>
+          <%= f.number_field :paid_to_complainant,
+                value: judgement&.dig('paid_to_complainant') || 0,
+                step: 0.01,
+                min: 0,
+                class: "form-control" %>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="checkbox-wrapper">
+          <%= f.check_box :is_final,
+                { class: "form-checkbox",
+                  checked: (
+                    judgement &&
+                    (
+                      judgement['is_final'] == true ||
+                      judgement['is_final'].to_i == 1
+                    )
+                  )
+                } %>
+          <span class="checkbox-label">This is a final judgement</span>
+        </label>
+      </div>
+
+      <div class="modal-footer">
+        <%= f.submit (has_judgement ? "Update Judgement" : "Add Judgement"),
+                     class: "btn btn-primary" %>
+        <button type="button" class="btn btn-secondary modal-cancel">Cancel</button>
+      </div>
+    <% end %>
+  </div>
+</div>
+
+<style>
+.checkbox-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: #f8f9fa;
+  border-radius: 4px;
+}
+
+.checkbox-label {
+  font-weight: normal;
+  color: #495057;
+  margin: 0;
+}
+
+.form-checkbox {
+  width: 20px;
+  height: 20px;
+  cursor: pointer;
+}
+
+/* Modal Styles */
+.modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.5);
+  z-index: 9999;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal.modal-hidden {
+  display: none !important;
+}
+
+.modal.modal-visible {
+  display: flex !important;
+}
+
+.modal-content {
+  background: white;
+  border-radius: 12px;
+  width: 90%;
+  max-width: 700px;
+  max-height: 90vh;
+  overflow: hidden;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-header {
+  padding: 1.5rem 2rem;
+  border-bottom: 2px solid #e9ecef;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+.modal-header h3 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.modal-close {
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  font-size: 1.8rem;
+  cursor: pointer;
+  color: white;
+  line-height: 1;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.modal-close:hover {
+  background: rgba(255, 255, 255, 0.3);
+  transform: rotate(90deg);
+}
+
+.modal-body {
+  padding: 2rem;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.modal-footer {
+  padding: 1.5rem 2rem;
+  border-top: 2px solid #e9ecef;
+  background: #f8f9fa;
+  display: flex;
+  gap: 1rem;
+  justify-content: flex-end;
+}
+
+.form-group {
+  margin-bottom: 1.5rem;
+  position: relative;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+/* Search Results */
+.search-results-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  max-height: 400px;
+  overflow: hidden;
+  z-index: 1000;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+  display: none;
+  margin-top: 0.5rem;
+}
+
+.search-info {
+  padding: 0.75rem 1rem;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.search-error {
+  color: #721c24;
+  background: #f8d7da;
+  padding: 1rem;
+  text-align: center;
+}
+
+.table-wrapper {
+  overflow-y: auto;
+  max-height: 300px;
+}
+
+.search-results-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.875rem;
+}
+
+.search-results-table thead {
+  background: #34495e;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.search-results-table th {
+  padding: 0.75rem;
+  text-align: left;
+  font-weight: 700;
+  color: white;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+.search-result-row {
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border-bottom: 1px solid #e9ecef;
+  background: white;
+}
+
+.search-result-row:hover {
+  background: linear-gradient(to right, #f0f4ff 0%, #e8eeff 100%);
+  box-shadow: inset 5px 0 0 #667eea;
+}
+
+.search-result-row:active {
+  background: #d4edda !important;
+}
+
+.search-result-row td {
+  padding: 1rem 0.75rem;
+  vertical-align: middle;
+}
+
+.result-status {
+  display: inline-block;
+  padding: 0.35rem 0.75rem;
+  border-radius: 16px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.status-living {
+  background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+  color: #155724;
+  border: 1.5px solid #b1dfbb;
+}
+
+.status-deceased {
+  background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
+  color: #721c24;
+  border: 1.5px solid #f1b0b7;
+}
+
+.search-result-item {
+  padding: 0.75rem;
+  cursor: pointer;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.search-result-item:hover {
+  background: #f8f9fa;
+}
+
+.selected-person-box {
+  margin-top: 0.75rem;
+  padding: 1rem;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-radius: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.btn-link {
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid white;
+  color: white;
+  cursor: pointer;
+  padding: 0.35rem 0.75rem;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+.btn-link:hover {
+  background: white;
+  color: #764ba2;
+}
+</style>

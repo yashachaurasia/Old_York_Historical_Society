@@ -45,7 +45,6 @@
     <p class="stat-number"><%= @stats['judgements_count'] %></p>
     <div class="stat-actions">
       <%= link_to "View All", judgements_path, class: "btn-small" %>
-      <%= link_to "Create New", new_judgement_path, class: "btn-small btn-primary" %>
     </div>
   </div>
 
@@ -104,7 +103,6 @@
     <p class="stat-number"><%= @stats['relationships_count'] %></p>
     <div class="stat-actions">
       <%= link_to "View All", relationships_path, class: "btn-small" %>
-      <%= link_to "Create New", new_relationship_path, class: "btn-small btn-primary" %>
     </div>
   </div>
 
@@ -147,6 +145,98 @@
     </table>
   </div>
 <% end %>
+
+<!-- 🚨 Top Defendants (from case_defendants view) -->
+<% if @top_defendants && @top_defendants.any? %>
+  <div class="details-card">
+    <div class="section-header">
+      <h2>🚨 Top Defendants</h2>
+      
+      <!-- Admin-controlled limit form -->
+      <%= form_with url: admin_dashboard_path, method: :get, local: true, class: "inline-form" do %>
+        <label class="inline-label">
+          Show
+          <%= number_field_tag :top_def_limit,
+                               @top_def_limit || 10,
+                               min: 1,
+                               max: 100,
+                               class: "small-input" %>
+          people
+        </label>
+        <%= submit_tag "Update", class: "btn btn-secondary btn-small" %>
+      <% end %>
+    </div>
+
+    <p class="card-subtitle">
+      People who appear most often as <strong>DEFENDANT</strong> across all cases.
+    </p>
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Defendant</th>
+          <th>Total Cases</th>
+          <th>Accusation Types</th>
+          <th>First Case</th>
+          <th>Most Recent Case</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @top_defendants.each_with_index do |row, idx| %>
+          <tr>
+            <td><%= idx + 1 %></td>
+            <td><strong><%= row['defendant_name'] %></strong></td>
+            <td>
+              <span class="badge badge-info"><%= row['case_count'] %> cases</span>
+            </td>
+            <td class="accusations-cell">
+              <% types = row['accusation_types'] %>
+              <% if types.present? %>
+                <% short = truncate(types, length: 80, separator: ', ') %>
+
+                <details class="accusations-details">
+                  <summary>
+                    <span class="badge badge-secondary badge-long-text">
+                      <%= short %>
+                    </span>
+                    <% if short != types %>
+                      <span class="show-more-label"></span>
+                    <% end %>
+                  </summary>
+
+                  <% if short != types %>
+                    <div class="accusations-full">
+                      <span class="badge badge-secondary badge-long-text">
+                        <%= types %>
+                      </span>
+                    </div>
+                  <% end %>
+                </details>
+              <% else %>
+                <span class="badge badge-secondary">N/A</span>
+              <% end %>
+            </td>
+              <% if row['first_case_date'].present? %>
+                <%= row['first_case_date'].to_date.strftime('%Y-%m-%d') rescue row['first_case_date'] %>
+              <% else %>
+                –
+              <% end %>
+            </td>
+            <td>
+              <% if row['last_case_date'].present? %>
+                <%= row['last_case_date'].to_date.strftime('%Y-%m-%d') rescue row['last_case_date'] %>
+              <% else %>
+                –
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>
+
 
 <!-- Cases by Year Trend -->
 <% if @case_by_year && @case_by_year.any? %>
@@ -222,7 +312,7 @@
               </span>
             </td>
             <td>
-              <%= number_to_currency(person['total_fees']) %>
+              <%= lsd_from_shillings(person['total_fees']) %>
             </td>
             <td>
               <%= link_to "View Profile", person_path(person['person_id']), class: "btn-small" %>
@@ -274,6 +364,41 @@
     </div>
   </div>
 </div>
+
+# <!-- Show more / show less JS -->
+# <script>
+#   function initAccusationToggles() {
+#     document.querySelectorAll('.toggle-accusations').forEach(function (btn) {
+#       if (btn.dataset.toggleBound === 'true') return;
+#       btn.dataset.toggleBound = 'true';
+
+#       btn.addEventListener('click', function () {
+#         const cell = btn.closest('td.accusations-cell');
+#         if (!cell) return;
+
+#         const span = cell.querySelector('.accusation-text');
+#         if (!span) return;
+
+#         const isExpanded = btn.getAttribute('aria-expanded') === 'true';
+
+#         if (isExpanded) {
+#           // collapse
+#           span.textContent = span.dataset.short || '';
+#           btn.textContent = 'Show more';
+#           btn.setAttribute('aria-expanded', 'false');
+#         } else {
+#           // expand
+#           span.textContent = span.dataset.full || '';
+#           btn.textContent = 'Show less';
+#           btn.setAttribute('aria-expanded', 'true');
+#         }
+#       });
+#     });
+#   }
+
+#   document.addEventListener('DOMContentLoaded', initAccusationToggles);
+#   document.addEventListener('turbo:load', initAccusationToggles);
+# </script>
 
 <!-- Custom CSS for Dashboard -->
 <style>
@@ -409,5 +534,88 @@
   .quick-actions-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+
+.inline-form {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.inline-label {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+  color: #495057;
+}
+
+.small-input {
+  width: 4rem;
+  padding: 0.25rem 0.4rem;
+  font-size: 0.9rem;
+}
+
+.badge-long-text {
+  max-width: 360px;
+  white-space: normal;
+  display: block;
+  text-align: left;
+}
+
+.btn-link-small {
+  background: none;
+  border: none;
+  padding: 0;
+  margin-top: 0.25rem;
+  color: #3498db;
+  font-size: 0.8rem;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.accusations-cell .btn-link-small {
+  display: inline-block;
+}
+
+.accusations-details {
+  max-width: 360px;
+}
+
+.accusations-details summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.accusations-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.accusations-details .show-more-label::before {
+  content: 'Show more';
+  color: #3498db;
+  font-size: 0.8rem;
+  text-decoration: underline;
+}
+
+.accusations-details[open] .show-more-label::before {
+  content: 'Show less';
+}
+
+.accusations-full {
+  margin-top: 0.35rem;
 }
 </style>

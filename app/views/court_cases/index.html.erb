@@ -5,6 +5,57 @@
   <% end %>
 </div>
 
+<%
+  page = params[:page].to_i
+  page = 1 if page < 1
+  per_page = 20
+
+  total_cases     = (@stats && @stats['cases_count']).to_i
+  total_displayed = @court_cases.length
+
+  if total_cases > 0
+    start_record = (page - 1) * per_page + 1
+    end_record   = [start_record + total_displayed - 1, total_cases].min
+  else
+    start_record = 0
+    end_record   = 0
+  end
+%>
+
+<!-- Pagination Controls -->
+<div class="pagination-controls">
+  <div class="pagination-buttons">
+    <% if page > 1 %>
+      <%= link_to "← Previous",
+                  court_cases_path(params.permit(:court_id, :date_from, :date_to).merge(page: page - 1)),
+                  class: "btn btn-primary" %>
+    <% else %>
+      <span class="btn btn-secondary disabled">← Previous</span>
+    <% end %>
+    
+    <span class="page-indicator">Page <%= page %></span>
+    
+    <% if total_cases > page * per_page %>
+      <%= link_to "Next →",
+                  court_cases_path(params.permit(:court_id, :date_from, :date_to).merge(page: page + 1)),
+                  class: "btn btn-primary" %>
+    <% else %>
+      <span class="btn btn-secondary disabled">Next →</span>
+    <% end %>
+  </div>
+</div>
+
+<div class="pagination-info">
+  <% if total_cases > 0 %>
+    <p>
+      Showing <%= start_record %> - <%= end_record %> of
+      <strong><%= total_cases %></strong> records (Page <%= page %>)
+    </p>
+  <% else %>
+    <p>No cases found</p>
+  <% end %>
+</div>
+
 <table class="data-table">
   <thead>
     <tr>
@@ -14,28 +65,95 @@
       <th>Updated Date</th>
       <th>Court Fees</th>
       <th>Participants</th>
+      <!-- NEW -->
+      <th>Accusations</th>
+      <th>Defendants</th>
       <th>Actions</th>
     </tr>
   </thead>
   <tbody>
-    <% @court_cases.each do |court_case| %>
+    <% if @court_cases.empty? %>
       <tr>
-        <td><%= court_case.case_id %></td>
-        <td><%= court_case.court.name %></td>
-        <td><%= court_case.case_created_date.strftime("%Y-%m-%d") %></td>
-        <td><%= court_case.case_updated_date.strftime("%Y-%m-%d") %></td>
-        <td><%= number_to_currency(court_case.court_fees) %></td>
-        <td><%= court_case.participations.count %></td>
-        <td class="actions">
-          <%= link_to "View", court_case, class: "btn-small" %>
-          <% if policy(court_case).edit? %>
-            <%= link_to "Edit", edit_court_case_path(court_case), class: "btn-small btn-secondary" %>
-          <% end %>
-          <% if policy(court_case).destroy? %>
-            <%= link_to "Delete", court_case, data: { turbo_method: :delete, turbo_confirm: "Delete this case?" }, class: "btn-small btn-danger" %>
-          <% end %>
-        </td>
+        <!-- updated colspan: now 9 columns -->
+        <td colspan="9" class="text-center">No cases found</td>
       </tr>
+    <% else %>
+      <% @court_cases.each do |court_case| %>
+        <tr>
+          <td><%= court_case['case_id'] %></td>
+          <td><%= court_case['court_name'] %></td>
+          <td><%= court_case['case_created_date']&.strftime("%Y-%m-%d") || 'N/A' %></td>
+          <td><%= court_case['case_updated_date']&.strftime("%Y-%m-%d") || 'N/A' %></td>
+          <td><%= lsd_from_shillings(court_case['court_fees'] || 0) %></td>
+          <td><%= court_case['participant_count'] || 0 %></td>
+
+          <!-- NEW: Accusations summary from view -->
+          <td>
+            <%= truncate(
+                  court_case['accusations_summary'].presence || '—',
+                  length: 80
+                ) %>
+          </td>
+
+          <!-- NEW: Defendants summary from view -->
+          <td>
+            <%= truncate(
+                  court_case['defendants_summary'].presence || '—',
+                  length: 80
+                ) %>
+          </td>
+
+          <td class="actions">
+            <%= link_to "View", court_case_path(court_case['case_id']), class: "btn-small" %>
+            <% if policy(CourtCase).edit? %>
+              <%= link_to "Edit", edit_court_case_path(court_case['case_id']), class: "btn-small btn-secondary" %>
+            <% end %>
+            <% if policy(CourtCase).destroy? %>
+              <%= button_to "Delete", court_case_path(court_case['case_id']), 
+                  method: :delete,
+                  data: { turbo_confirm: "Delete this case?" },
+                  form: { style: "display: inline-block; margin: 0;" },
+                  class: "btn-small btn-danger" %>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
     <% end %>
   </tbody>
 </table>
+
+<!-- Pagination Controls -->
+<div class="pagination-controls">
+  <div class="pagination-buttons">
+    <% if page > 1 %>
+      <%= link_to "← Previous",
+                  court_cases_path(params.permit(:court_id, :date_from, :date_to).merge(page: page - 1)),
+                  class: "btn btn-primary" %>
+    <% else %>
+      <span class="btn btn-secondary disabled">← Previous</span>
+    <% end %>
+    
+    <span class="page-indicator">Page <%= page %></span>
+    
+    <% if total_cases > page * per_page %>
+      <%= link_to "Next →",
+                  court_cases_path(params.permit(:court_id, :date_from, :date_to).merge(page: page + 1)),
+                  class: "btn btn-primary" %>
+    <% else %>
+      <span class="btn btn-secondary disabled">Next →</span>
+    <% end %>
+  </div>
+  
+  <div class="per-page-selector">
+    <span>Records per page: <%= per_page %></span>
+  </div>
+</div>
+
+<style>
+.text-center {
+  text-align: center;
+  padding: 2rem;
+  color: #6c757d;
+  font-style: italic;
+}
+</style>

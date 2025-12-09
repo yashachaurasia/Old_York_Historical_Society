@@ -1,29 +1,91 @@
 class StoredProcedureService < ApplicationService
   
+  require 'mysql2'
+
   # ===================================================================
   # STORED PROCEDURES
   # ===================================================================
   
   # Call sp_GetCaseDetails - Returns comprehensive case information
   def self.get_case_details(case_id)
-    sql = "CALL sp_GetCaseDetails(:case_id)"
-    
-    connection = ActiveRecord::Base.connection
-    sanitized_sql = ActiveRecord::Base.sanitize_sql_array([sql, { case_id: case_id }])
-    
-    # Execute and get all result sets
-    results = connection.raw_connection.query(sanitized_sql, as: :hash, symbolize_keys: true)
-    
+    # Get DB config from ActiveRecord
+    db_config =
+      if ActiveRecord::Base.respond_to?(:connection_db_config)
+        ActiveRecord::Base.connection_db_config.configuration_hash
+      else
+        ActiveRecord::Base.connection_config
+      end
+
+    # Create a dedicated mysql2 client – separate from AR connection
+    client = Mysql2::Client.new(
+      host:     db_config[:host],
+      username: db_config[:username],
+      password: db_config[:password],
+      database: db_config[:database],
+      port:     db_config[:port],
+      socket:   db_config[:socket],
+      encoding: db_config[:encoding] || 'utf8mb4',
+      reconnect: true,
+      symbolize_keys: false
+    )
+
+    # Call the stored procedure
+    sql = "CALL sp_GetCaseDetails(#{case_id.to_i})"
+
+    # 1) First result set: main case info
+    case_info_rows = client.query(sql, as: :hash) # first result set
+    case_info      = case_info_rows.to_a.first || {}
+
+    # 2) Participants
+    participants = []
+    if client.more_results?
+      client.next_result
+      res = client.store_result
+      participants = res ? res.to_a : []
+    end
+
+    # 3) Accusations
+    accusations = []
+    if client.more_results?
+      client.next_result
+      res = client.store_result
+      accusations = res ? res.to_a : []
+    end
+
+    # 4) Citations
+    citations = []
+    if client.more_results?
+      client.next_result
+      res = client.store_result
+      citations = res ? res.to_a : []
+    end
+
+    # 5) Judgement
+    judgement = nil
+    if client.more_results?
+      client.next_result
+      res = client.store_result
+      judgement = res&.to_a&.first
+    end
+
+    # Drain any remaining results (belt and suspenders)
+    while client.more_results?
+      client.next_result
+      client.store_result&.free
+    end
+
     {
-      case_info: results.fetch(:case_id, []).first,
-      participants: results.fetch(:full_name, []),
-      accusations: results.fetch(:accusation_code, []),
-      citations: results.fetch(:citation_code, []),
-      judgement: results.fetch(:verdict_by, []).first
+      case_info:   case_info,    # Hash, e.g. case_info['case_id']
+      participants: participants, # Array of hashes
+      accusations:  accusations,  # Array of hashes
+      citations:    citations,    # Array of hashes
+      judgement:    judgement     # Hash or nil
     }
   rescue => e
-    Rails.logger.error "Error calling sp_GetCaseDetails: #{e.message}"
+    Rails.logger.error "Error calling sp_GetCaseDetails: #{e.class} - #{e.message}"
     nil
+  ensure
+    client&.close
   end
   
   # Call sp_AddParticipation - Add participant with validation

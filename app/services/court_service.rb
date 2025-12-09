@@ -33,6 +33,17 @@ class CourtService < ApplicationService
     sql += " GROUP BY c.court_id, c.name, c.city, c.state, c.county, c.court_code, c.active"
     sql += " ORDER BY c.active DESC, c.state, c.city, c.name"
 
+    # Pagination (direct integer interpolation to avoid quoting)
+    if filters[:limit].present?
+      limit_value = filters[:limit].to_i
+      sql += " LIMIT #{limit_value}"
+      
+      if filters[:offset].present?
+        offset_value = filters[:offset].to_i
+        sql += " OFFSET #{offset_value}"
+      end
+    end
+
     results = execute_query(sql, params)
     
     # Convert MySQL TINYINT to Ruby boolean for all results

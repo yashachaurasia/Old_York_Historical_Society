@@ -30,6 +30,57 @@
   <% end %>
 </div>
 
+<%
+  page = params[:page].to_i
+  page = 1 if page < 1
+  per_page = 15
+
+  total_cases     = (@stats && @stats['punishments_count']).to_i
+  total_displayed = @punishments.length
+
+  if total_cases > 0
+    start_record = (page - 1) * per_page + 1
+    end_record   = [start_record + total_displayed - 1, total_cases].min
+  else
+    start_record = 0
+    end_record   = 0
+  end
+%>
+
+<!-- Pagination Controls -->
+<div class="pagination-controls">
+  <div class="pagination-buttons">
+    <% if page > 1 %>
+      <%= link_to "← Previous",
+                  punishments_path(params.permit(:active, :search).merge(page: page - 1)),
+                  class: "btn btn-primary" %>
+    <% else %>
+      <span class="btn btn-secondary disabled">← Previous</span>
+    <% end %>
+    
+    <span class="page-indicator">Page <%= page %></span>
+    
+    <% if total_cases > page * per_page %>
+      <%= link_to "Next →",
+                  punishments_path(params.permit(:active, :search).merge(page: page + 1)),
+                  class: "btn btn-primary" %>
+    <% else %>
+      <span class="btn btn-secondary disabled">Next →</span>
+    <% end %>
+  </div>
+</div>
+
+<div class="pagination-info">
+  <% if total_cases > 0 %>
+    <p>
+      Showing <%= start_record %> - <%= end_record %> of
+      <strong><%= total_cases %></strong> records (Page <%= page %>)
+    </p>
+  <% else %>
+    <p>No cases found</p>
+  <% end %>
+</div>
+
 <table class="data-table">
   <thead>
     <tr>
@@ -78,6 +129,33 @@
     <% end %>
   </tbody>
 </table>
+
+<!-- Pagination Controls -->
+<div class="pagination-controls">
+  <div class="pagination-buttons">
+    <% if page > 1 %>
+      <%= link_to "← Previous",
+                  punishments_path(params.permit(:active, :search).merge(page: page - 1)),
+                  class: "btn btn-primary" %>
+    <% else %>
+      <span class="btn btn-secondary disabled">← Previous</span>
+    <% end %>
+    
+    <span class="page-indicator">Page <%= page %></span>
+    
+    <% if total_cases > page * per_page %>
+      <%= link_to "Next →",
+                  punishments_path(params.permit(:active, :search).merge(page: page + 1)),
+                  class: "btn btn-primary" %>
+    <% else %>
+      <span class="btn btn-secondary disabled">Next →</span>
+    <% end %>
+  </div>
+  
+  <div class="per-page-selector">
+    <span>Records per page: <%= per_page %></span>
+  </div>
+</div>
 
 <style>
 .filter-card {

@@ -1,7 +1,7 @@
 <%= form_with(url: court_case['case_id'] ? court_case_path(court_case['case_id']) : court_cases_path, 
               method: court_case['case_id'] ? :patch : :post,
               scope: :court_case,
-              class: "form comprehensive-form") do |form| %>
+              class: "form") do |form| %>
   
   <% if @errors && @errors.any? %>
     <div class="error-messages">
@@ -14,270 +14,99 @@
     </div>
   <% end %>
 
-  <!-- ================================================================= -->
-  <!-- SECTION 1: Basic Case Information -->
-  <!-- ================================================================= -->
   <div class="form-section">
-    <h3>📋 Case Information</h3>
+    <h3>Case Information</h3>
     
     <div class="form-group">
-      <%= form.label :court_id, "Court" %>
+      <%= form.label :court_id do %>
+        Court <span class="required">*</span>
+      <% end %>
       <%= form.select :court_id, 
           options_for_select(@courts.map { |c| ["#{c['name']} (#{c['city']}, #{c['state']})", c['court_id']] }, court_case['court_id']),
           { prompt: "Select a court" }, 
           { required: true, class: "form-control" } %>
+      <small class="form-text">Select the court where this case was heard</small>
     </div>
 
     <div class="form-row">
       <div class="form-group">
-        <%= form.label :case_created_date %>
-        <%= form.date_field :case_created_date, value: court_case['case_created_date'] || Date.current, class: "form-control" %>
+        <%= form.label :case_created_date, "Case Date" %>
+        <%= form.date_field :case_created_date, 
+            value: court_case['case_created_date'] || Date.current, 
+            class: "form-control" %>
+        <small class="form-text">Date the case was filed or heard</small>
       </div>
 
       <div class="form-group">
-        <%= form.label :court_fees %>
-        <%= form.number_field :court_fees, value: court_case['court_fees'] || 0, step: 0.01, min: 0, class: "form-control" %>
+        <%= form.label :court_fees, "Court Fees (shillings)" %>
+        <%= form.number_field :court_fees, 
+            value: court_case['court_fees'] || 0, 
+            step: 0.01, 
+            min: 0, 
+            class: "form-control",
+            placeholder: "0.00" %>
+        <small class="form-text">Total court fees for this case</small>
       </div>
     </div>
-  </div>
 
-  <!-- ================================================================= -->
-  <!-- SECTION 2: Participants -->
-  <!-- ================================================================= -->
-  <div class="form-section">
-    <h3>👥 Participants</h3>
-    <p class="section-help">Add people involved in this case</p>
-    
-    <div id="participants-container">
-      <% participant_count = court_case['participants']&.length || 0 %>
-      <% if participant_count > 0 %>
-        <% court_case['participants'].each_with_index do |participant, index| %>
-          <%= render 'participant_fields', form: form, index: index, participant: participant, people: @people %>
-        <% end %>
-      <% else %>
-        <%= render 'participant_fields', form: form, index: 0, participant: {}, people: @people %>
-      <% end %>
-    </div>
-    
-    <button type="button" id="add-participant" class="btn btn-secondary btn-small">+ Add Another Participant</button>
-  </div>
-
-  <!-- ================================================================= -->
-  <!-- SECTION 3: Accusations -->
-  <!-- ================================================================= -->
-  <div class="form-section">
-    <h3>📜 Accusations</h3>
-    <p class="section-help">Add charges/accusations for this case</p>
-    
-    <div id="accusations-container">
-      <% accusation_count = court_case['accusations']&.length || 0 %>
-      <% if accusation_count > 0 %>
-        <% court_case['accusations'].each_with_index do |accusation, index| %>
-          <%= render 'accusation_fields', form: form, index: index, accusation: accusation, accusations: @accusations %>
-        <% end %>
-      <% else %>
-        <%= render 'accusation_fields', form: form, index: 0, accusation: {}, accusations: @accusations %>
-      <% end %>
-    </div>
-    
-    <button type="button" id="add-accusation" class="btn btn-secondary btn-small">+ Add Another Accusation</button>
-  </div>
-
-  <!-- ================================================================= -->
-  <!-- SECTION 4: Citations -->
-  <!-- ================================================================= -->
-  <div class="form-section">
-    <h3>📖 Legal Citations</h3>
-    <p class="section-help">Add legal precedents and citations</p>
-    
-    <div id="citations-container">
-      <% citation_count = court_case['citations']&.length || 0 %>
-      <% if citation_count > 0 %>
-        <% court_case['citations'].each_with_index do |citation, index| %>
-          <%= render 'citation_fields', form: form, index: index, citation: citation, citations: @citations %>
-        <% end %>
-      <% else %>
-        <%= render 'citation_fields', form: form, index: 0, citation: {}, citations: @citations %>
-      <% end %>
-    </div>
-    
-    <button type="button" id="add-citation" class="btn btn-secondary btn-small">+ Add Another Citation</button>
-  </div>
-
-  <!-- ================================================================= -->
-  <!-- SECTION 5: Judgement (Optional) -->
-  <!-- ================================================================= -->
-  <div class="form-section">
-    <h3>⚖️ Judgement (Optional)</h3>
-    <p class="section-help">Add judgement if case has been decided</p>
-    
-    <%= form.fields_for :judgement, court_case['judgement'] || {} do |judgement_form| %>
-      <div class="form-row">
-        <div class="form-group">
-          <%= judgement_form.label :verdict_by %>
-          <%= judgement_form.text_field :verdict_by, value: court_case.dig('judgement', 'verdict_by'), class: "form-control" %>
-        </div>
-
-        <div class="form-group">
-          <%= judgement_form.label :judgement_date %>
-          <%= judgement_form.date_field :judgement_date, value: court_case.dig('judgement', 'judgement_date'), class: "form-control" %>
-        </div>
-
-        <div class="form-group">
-          <%= judgement_form.label :is_final, "Is Final Judgement" %>
-          <%= judgement_form.check_box :is_final, checked: court_case.dig('judgement', 'is_final'), class: "form-checkbox" %>
-        </div>
-      </div>
-
-      <div class="form-row">
-        <div class="form-group">
-          <%= judgement_form.label :verdict_code, "Verdict" %>
-          <%= judgement_form.select :verdict_code, 
-              options_for_select(@verdicts.map { |v| [v['name'], v['verdict_code']] }, court_case.dig('judgement', 'verdict_code')),
-              { prompt: "Select a verdict" }, 
-              { class: "form-control" } %>
-        </div>
-
-        <div class="form-group">
-          <%= judgement_form.label :punishment_code, "Punishment" %>
-          <%= judgement_form.select :punishment_code, 
-              options_for_select(@punishments.map { |p| [p['punishment_code'], p['punishment_code']] }, court_case.dig('judgement', 'punishment_code')),
-              { prompt: "Select a punishment" }, 
-              { class: "form-control" } %>
-        </div>
-      </div>
-
-      <div class="form-row">
-        <div class="form-group">
-          <%= judgement_form.label :fine_amount %>
-          <%= judgement_form.number_field :fine_amount, value: court_case.dig('judgement', 'fine_amount'), step: 0.01, min: 0, class: "form-control" %>
-        </div>
-
-        <div class="form-group">
-          <%= judgement_form.label :bond_paid %>
-          <%= judgement_form.number_field :bond_paid, value: court_case.dig('judgement', 'bond_paid'), step: 0.01, min: 0, class: "form-control" %>
-        </div>
-
-        <div class="form-group">
-          <%= judgement_form.label :paid_to_complainant %>
-          <%= judgement_form.number_field :paid_to_complainant, value: court_case.dig('judgement', 'paid_to_complainant'), step: 0.01, min: 0, class: "form-control" %>
-        </div>
+    <% if court_case['case_id'].present? %>
+      <div class="form-group">
+        <%= form.label :case_updated_date, "Last Updated" %>
+        <%= form.date_field :case_updated_date,
+              value: court_case['case_updated_date'],
+              class: "form-control" %>
+        <small class="form-text">Date of last update to this case</small>
       </div>
     <% end %>
   </div>
 
-  <!-- ================================================================= -->
-  <!-- Form Actions -->
-  <!-- ================================================================= -->
   <div class="form-actions">
-    <%= form.submit court_case['case_id'] ? "Update Case" : "Create Case", class: "btn btn-primary btn-large" %>
+    <%= form.submit court_case['case_id'] ? "Update Case" : "Create Case", class: "btn btn-primary" %>
     <%= link_to "Cancel", court_case['case_id'] ? court_case_path(court_case['case_id']) : court_cases_path, class: "btn btn-secondary" %>
   </div>
 <% end %>
 
-<!-- JavaScript for Dynamic Fields -->
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-  let participantIndex = <%= court_case['participants']&.length || 1 %>;
-  let accusationIndex = <%= court_case['accusations']&.length || 1 %>;
-  let citationIndex = <%= court_case['citations']&.length || 1 %>;
+<% if court_case['case_id'].blank? %>
+  <div class="info-message">
+    <strong>📌 Note:</strong> After creating the case, you'll be able to add participants, accusations, citations, and judgement on the case detail page.
+  </div>
+<% end %>
 
-  // Add Participant
-  document.getElementById('add-participant')?.addEventListener('click', function() {
-    const container = document.getElementById('participants-container');
-    const template = container.querySelector('.participant-row').cloneNode(true);
-    
-    // Update field names with new index
-    template.querySelectorAll('input, select').forEach(field => {
-      field.name = field.name.replace(/\[\d+\]/, `[${participantIndex}]`);
-      field.value = '';
-    });
-    
-    container.appendChild(template);
-    participantIndex++;
-  });
-
-  // Add Accusation
-  document.getElementById('add-accusation')?.addEventListener('click', function() {
-    const container = document.getElementById('accusations-container');
-    const template = container.querySelector('.accusation-row').cloneNode(true);
-    
-    template.querySelectorAll('input, select, textarea').forEach(field => {
-      field.name = field.name.replace(/\[\d+\]/, `[${accusationIndex}]`);
-      field.value = '';
-    });
-    
-    container.appendChild(template);
-    accusationIndex++;
-  });
-
-  // Add Citation
-  document.getElementById('add-citation')?.addEventListener('click', function() {
-    const container = document.getElementById('citations-container');
-    const template = container.querySelector('.citation-row').cloneNode(true);
-    
-    template.querySelectorAll('input, select, textarea').forEach(field => {
-      field.name = field.name.replace(/\[\d+\]/, `[${citationIndex}]`);
-      field.value = '';
-    });
-    
-    container.appendChild(template);
-    citationIndex++;
-  });
-
-  // Remove buttons
-  document.addEventListener('click', function(e) {
-    if (e.target.classList.contains('remove-row')) {
-      e.preventDefault();
-      e.target.closest('.dynamic-row').remove();
-    }
-  });
-});
-</script>
-
-<!-- Custom Styles -->
 <style>
-.comprehensive-form {
-  max-width: 1200px;
-  margin: 0 auto;
+.form-section {
+  margin-bottom: 2rem;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid #e9ecef;
 }
 
-.section-help {
-  color: #6c757d;
-  font-size: 0.9rem;
-  margin-bottom: 1rem;
-  font-style: italic;
+.form-section:last-of-type {
+  border-bottom: none;
 }
 
-.dynamic-row {
-  background: #f8f9fa;
-  padding: 1rem;
-  margin-bottom: 1rem;
-  border-radius: 4px;
-  border: 1px solid #dee2e6;
-  position: relative;
+.form-section h3 {
+  margin-bottom: 1.5rem;
+  color: #2c3e50;
+  font-size: 1.25rem;
 }
 
-.remove-row {
-  position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
-  background: #dc3545;
-  color: white;
-  border: none;
-  padding: 0.25rem 0.5rem;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 0.8rem;
-}
-
-.remove-row:hover {
-  background: #c82333;
-}
-
-.btn-large {
-  padding: 1rem 2rem;
-  font-size: 1.1rem;
+.required {
+  color: #dc3545;
   font-weight: bold;
+}
+
+.form-text {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  color: #6c757d;
+}
+
+.info-message {
+  margin-top: 2rem;
+  padding: 1rem;
+  background: #d1ecf1;
+  border: 1px solid #bee5eb;
+  border-radius: 4px;
+  color: #0c5460;
 }
 </style>

@@ -3,27 +3,52 @@ class CourtCasesController < ApplicationController
 
   def index
     authorize CourtCase
+
+    @stats = StatisticsService.get_dashboard_stats
+    
+    # Pagination setup
+    page = params[:page].to_i
+    page = 1 if page < 1
+    per_page = 20
+    offset = (page - 1) * per_page
+
     filters = {
       court_id: params[:court_id],
       date_from: params[:date_from],
-      date_to: params[:date_to]
+      date_to: params[:date_to],
+      limit: per_page,
+      offset: offset
     }.compact
     
     @court_cases = CourtCaseService.find_all(filters)
+
+    
   end
 
-  def show
+def show
     authorize CourtCase
     
-    # Use stored procedure for complete case details
+    # Use stored procedure sp_GetCaseDetails for complete case information
     @case_details = StoredProcedureService.get_case_details(@court_case['case_id'])
-    
-    # Alternative: Use regular queries if stored procedure not available
-    @participations = CourtCaseService.get_participations(@court_case['case_id'])
-    @accusations = CourtCaseService.get_accusations(@court_case['case_id'])
-    @citations = CourtCaseService.get_citations(@court_case['case_id'])
-    @judgement = CourtCaseService.get_judgement(@court_case['case_id'])
-  end
+
+    @case_summary  = CourtCaseService.get_case_summary(@court_case['case_id'])
+
+    # NEW: accusations + aggregated defendants from view
+    @accusations_with_defendants = CourtCaseService.get_defendants_by_accusation(@court_case['case_id'])
+
+    # Load options for admin modals
+    if current_user&.admin?
+      @all_accusations = AccusationService.find_active || []
+      @all_citations = CitationService.find_active || []
+      @all_verdicts = VerdictService.find_active || []
+      @all_punishments = PunishmentService.find_active || []
+      
+      Rails.logger.info "Loaded #{@all_accusations.length} accusations for modal"
+      Rails.logger.info "Loaded #{@all_citations.length} citations for modal"
+      Rails.logger.info "Loaded #{@all_verdicts.length} verdicts for modal"
+      Rails.logger.info "Loaded #{@all_punishments.length} punishments for modal"
+    end
+end
 
   def new
     authorize CourtCase

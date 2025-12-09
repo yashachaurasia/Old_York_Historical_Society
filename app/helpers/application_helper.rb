@@ -1,27 +1,4 @@
 module ApplicationHelper
-  def participation_path(case_id, person_id)
-    show_participations_path(case_id: case_id, person_id: person_id)
-  end
-  
-  def edit_participation_path(case_id, person_id)
-    edit_participations_path(case_id: case_id, person_id: person_id)
-  end
-  
-  def relationship_path(related_id, related_to)
-    show_relationships_path(related_id: related_id, related_to: related_to)
-  end
-  
-  def edit_relationship_path(related_id, related_to)
-    edit_relationships_path(related_id: related_id, related_to: related_to)
-  end
-  
-  def case_accusation_path(case_id, accusation_code)
-    show_case_accusations_path(case_id: case_id, accusation_code: accusation_code)
-  end
-  
-  def case_citation_path(case_id, citation_code)
-    show_case_citations_path(case_id: case_id, citation_code: citation_code)
-  end
 
   # Display person's age (calculated via stored function)
   def person_age(person_data)
@@ -41,9 +18,49 @@ module ApplicationHelper
   
   # Display total court fees for person
   def person_total_fees(person_id)
-    number_to_currency(
+    lsd_from_shillings(
       StoredProcedureService.calculate_total_court_fees(person_id)
     )
+  end
+
+  # Convert an amount given in shillings to £ / s / d
+  #
+  # Examples:
+  #   lsd_from_shillings(37)     #=> "1£ 17s"
+  #   lsd_from_shillings(1.5)    #=> "1s 6d"
+  #   lsd_from_shillings(0.25)   #=> "3d"
+  #   lsd_from_shillings(0)      #=> "0d"
+  #
+  def lsd_from_shillings(shillings_amount)
+    # Convert to total pence
+    total_pence = (shillings_amount.to_f * 12).round
+
+    pounds    = total_pence / 240
+    remaining = total_pence % 240
+    shillings = remaining / 12
+    pence     = remaining % 12
+
+    parts = []
+    parts << "#{pounds}£"   if pounds.positive?
+    parts << "#{shillings}s" if shillings.positive?
+    parts << "#{pence}d"     if pence.positive? || parts.empty?
+
+    parts.join(" ")
+  end
+
+  # Assume `amount` is in shillings, convert to £ / s / d
+  # 20 shillings = 1 pound, 12 pence = 1 shilling
+  def number_to_shillings(amount)
+    amount = amount.to_i
+
+    pounds   = amount / 20
+    shillings = amount % 20
+
+    if pounds.positive?
+      "#{pounds}£ #{shillings}s"
+    else
+      "#{shillings}s"
+    end
   end
 
 end

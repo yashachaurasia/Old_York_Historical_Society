@@ -25,6 +25,17 @@ class AccusationService < ApplicationService
     sql += " GROUP BY a.accusation_code, a.description, a.active"
     sql += " ORDER BY a.active DESC, a.accusation_code"
 
+    # Pagination (direct integer interpolation to avoid quoting)
+    if filters[:limit].present?
+      limit_value = filters[:limit].to_i
+      sql += " LIMIT #{limit_value}"
+      
+      if filters[:offset].present?
+        offset_value = filters[:offset].to_i
+        sql += " OFFSET #{offset_value}"
+      end
+    end
+
     results = execute_query(sql, params)
 
     # Convert MySQL TINYINT to Ruby boolean for all results

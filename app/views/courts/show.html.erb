@@ -85,7 +85,7 @@
           <tr>
             <td><%= court_case['case_id'] %></td>
             <td><%= court_case['case_created_date'].strftime("%Y-%m-%d") %></td>
-            <td><%= number_to_currency(court_case['court_fees']) %></td>
+            <td><%= lsd_from_shillings(court_case['court_fees']) %></td>
             <td><%= link_to "View", court_case_path(court_case['case_id']), class: "btn-small" %></td>
           </tr>
         <% end %>

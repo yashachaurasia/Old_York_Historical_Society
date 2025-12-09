@@ -1,45 +1,59 @@
 class PeopleController < ApplicationController
-  before_action :set_person, only: [:show, :edit, :update, :destroy, :toggle_active]
+  before_action :set_person, only: [:show, :edit, :update, :destroy, :toggle_active, 
+                                     :add_relationship, :delete_relationship]
 
   def index
     authorize Person
+    
+    @stats = StatisticsService.get_dashboard_stats;
+
+    # Pagination setup
+    page = params[:page].to_i
+    page = 1 if page < 1
+    per_page = 15
+    offset = (page - 1) * per_page
+    
     filters = {
       state: params[:state],
       search: params[:search],
-      active: params[:active]  # Add active filter
+      active: params[:active],
+      limit: per_page,
+      offset: offset
     }.compact
     
+    # OPTIMIZED: Only fetch basic person data, no stored procedures
     @people = PersonService.find_all(filters)
   end
 
   def show
     authorize Person
+    
+    # OPTIMIZED: Only call expensive stored procedures on show page
     @participations = PersonService.get_participations(@person['person_id'])
-
-    # Use enhanced version with stored function data
     @person_stats = PersonService.find_by_id_with_stats(@person['person_id'])
-    
-    # Get case history using stored procedure
     @case_history = StoredProcedureService.get_person_history(@person['person_id'])
+
+    @defendant_summary = PersonService.defendant_summary(@person['person_id'])
     
-    # OR use combined method:
-    @person_data = PersonService.find_by_id_with_history(@person['person_id'])
+    # Load relationships for display
+    @relationships = RelationshipService.find_bidirectional(@person['person_id'])
   end
 
   def new
     authorize Person
-    @person = {}
+    @person = {}  # Simple empty hash - no relationships on create
   end
 
   def create
     authorize Person
     
     begin
+      # Create person without relationships
       person_id = PersonService.create(person_params)
-      redirect_to person_path(person_id), notice: 'Person was successfully created.'
+      redirect_to person_path(person_id), notice: 'Person was successfully created. You can now add relationships.'
     rescue => e
       flash.now[:alert] = "Error creating person: #{e.message}"
-      @person = person_params
+      @person = params[:person].to_unsafe_h
       @errors = [e.message]
       render :new, status: :unprocessable_entity
     end
@@ -47,6 +61,7 @@ class PeopleController < ApplicationController
 
   def edit
     authorize Person
+    # No relationships in edit form
   end
 
   def update
@@ -73,7 +88,6 @@ class PeopleController < ApplicationController
     end
   end
 
-  # NEW: Toggle active status
   def toggle_active
     authorize Person
     
@@ -85,6 +99,44 @@ class PeopleController < ApplicationController
         PersonService.activate(@person['person_id'])
         redirect_to person_path(@person['person_id']), notice: 'Person record has been reactivated.'
       end
+    rescue => e
+      redirect_to person_path(@person['person_id']), alert: "Error: #{e.message}"
+    end
+  end
+
+  # NEW: Add a relationship from the show page
+  def add_relationship
+    authorize Person
+    
+    related_to = params[:related_to].to_i
+    relation = params[:relation]
+    
+    if related_to.blank? || relation.blank?
+      redirect_to person_path(@person['person_id']), alert: 'Please select a person and relationship type.'
+      return
+    end
+    
+    begin
+      RelationshipService.create(
+        related_id: @person['person_id'],
+        related_to: related_to,
+        relation: relation
+      )
+      redirect_to person_path(@person['person_id']), notice: 'Relationship added successfully.'
+    rescue => e
+      redirect_to person_path(@person['person_id']), alert: "Error: #{e.message}"
+    end
+  end
+
+  # NEW: Delete a relationship
+  def delete_relationship
+    authorize Person
+    
+    related_to = params[:related_to].to_i
+    
+    begin
+      RelationshipService.delete(@person['person_id'], related_to)
+      redirect_to person_path(@person['person_id']), notice: 'Relationship removed successfully.'
     rescue => e
       redirect_to person_path(@person['person_id']), alert: "Error: #{e.message}"
     end
@@ -103,7 +155,7 @@ class PeopleController < ApplicationController
     params.require(:person).permit(
       :first_name, :middle_name, :last_name, :suffix, :title, :alias,
       :original_text, :age, :date_of_birth, :street, :unit, :city,
-      :county, :state, :zip, :deceased, :date_of_death, :active  # Add :active
+      :county, :state, :zip, :deceased, :date_of_death, :active
     ).to_h.symbolize_keys
   end
 end

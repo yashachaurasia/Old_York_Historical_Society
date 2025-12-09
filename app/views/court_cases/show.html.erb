@@ -1,19 +1,21 @@
 <div class="page-header">
   <h1>Case #<%= @court_case['case_id'] %></h1>
-  <div class="actions">
-    <% if policy(@court_case).edit? %>
-      <%= link_to "Edit Case", edit_court_case_path(@court_case['case_id']), class: "btn btn-secondary" %>
-    <% end %>
-    <% if policy(@court_case).destroy? %>
-      <%= link_to "Delete", court_case_path(@court_case['case_id']), 
-          data: { turbo_method: :delete, turbo_confirm: "Are you sure?" }, 
-          class: "btn btn-danger" %>
-    <% end %>
-    <%= link_to "Back to Cases", court_cases_path, class: "btn" %>
-  </div>
 </div>
 
-# <!-- Using stored procedure sp_GetCaseDetails results -->
+<div class="button-toolbar">
+  <% if policy(CourtCase).edit? %>
+    <%= link_to "Edit Case Info", edit_court_case_path(@court_case['case_id']), class: "btn btn-secondary" %>
+  <% end %>
+  <% if policy(CourtCase).destroy? %>
+    <%= button_to "Delete Case", court_case_path(@court_case['case_id']), 
+        method: :delete,
+        data: { turbo_confirm: "Delete this case permanently?" }, 
+        class: "btn btn-danger" %>
+  <% end %>
+  <%= link_to "Back to Cases", court_cases_path, class: "btn" %>
+</div>
+
+<!-- Using stored procedure sp_GetCaseDetails results -->
 <% if @case_details && @case_details[:case_info] %>
   
   <!-- Case Information -->
@@ -36,19 +38,53 @@
       </dd>
       
       <dt>Created Date:</dt>
-      <dd><%= @case_details[:case_info]['case_created_date'].strftime("%B %d, %Y") %></dd>
+      <dd><%= @case_details[:case_info]['case_created_date']&.strftime("%B %d, %Y") || "Not set" %></dd>
       
       <dt>Updated Date:</dt>
-      <dd><%= @case_details[:case_info]['case_updated_date'].strftime("%B %d, %Y") %></dd>
+      <dd><%= @case_details[:case_info]['case_updated_date']&.strftime("%B %d, %Y") || "Not set" %></dd>
       
       <dt>Court Fees:</dt>
-      <dd><%= number_to_currency(@case_details[:case_info]['court_fees']) %></dd>
+      <dd><%= lsd_from_shillings(@case_details[:case_info]['court_fees']) %></dd>
     </dl>
   </div>
 
-  # <!-- Participants from stored procedure -->
+  <!-- Case Summary (from case_summary view) -->
+  <% if @case_summary.present? %>
+    <div class="details-card">
+      <h2>Case Summary</h2>
+      <dl class="details-grid">
+        <dt>Accusation</dt>
+        <dd><%= @case_summary['accusation_description'].presence || "N/A" %></dd>
+
+        <dt>Verdict</dt>
+        <dd><%= @case_summary['verdict_name'].presence || "N/A" %></dd>
+
+        <dt>Punishment</dt>
+        <dd><%= @case_summary['punishment_description'].presence || "N/A" %></dd>
+
+        <dt>Fine Amount</dt>
+        <dd>
+          <% if @case_summary['fine_amount'].present? %>
+            <%= lsd_from_shillings(@case_summary['fine_amount']) %>
+          <% else %>
+            None
+          <% end %>
+        </dd>
+      </dl>
+    </div>
+  <% end %>
+
+  <!-- Participants Section -->
   <div class="details-card">
-    <h2>Participants (<%= @case_details[:participants].count %>)</h2>
+    <div class="section-header">
+      <h2>👥 Participants (<%= @case_details[:participants].count %>)</h2>
+      <% if current_user&.admin? %>
+        <button type="button" class="btn btn-primary btn-small" data-modal="participant" data-case-id="<%= @court_case['case_id'] %>">
+          + Add Participant
+        </button>
+      <% end %>
+    </div>
+
     <% if @case_details[:participants].any? %>
       <table class="data-table">
         <thead>
@@ -63,25 +99,40 @@
         <tbody>
           <% @case_details[:participants].each do |participant| %>
             <tr>
-              <td><%= participant['full_name'] %></td>
+              <td><%= link_to participant['full_name'], person_path(participant['person_id']) %></td>
               <td><%= participant['participant_type'].titleize %></td>
               <td><%= participant['city'] %>, <%= participant['state'] %></td>
               <td><%= participant['proxy'] ? "Yes" : "No" %></td>
               <td>
                 <%= link_to "View Person", person_path(participant['person_id']), class: "btn-small" %>
+                <% if current_user&.admin? %>
+                  <%= button_to "Remove", 
+                      participation_path(@court_case['case_id'], participant['person_id']),
+                      method: :delete,
+                      data: { turbo_confirm: "Remove this participant?" },
+                      class: "btn-small btn-danger" %>
+                <% end %>
               </td>
             </tr>
           <% end %>
         </tbody>
       </table>
     <% else %>
-      <p class="empty-state">No participants recorded.</p>
+      <p class="empty-state">No participants added yet.</p>
     <% end %>
   </div>
 
-  # <!-- Accusations from stored procedure -->
+  <!-- Accusations Section -->
   <div class="details-card">
-    <h2>Accusations (<%= @case_details[:accusations].count %>)</h2>
+    <div class="section-header">
+      <h2>📜 Accusations (<%= @case_details[:accusations].count %>)</h2>
+      <% if current_user&.admin? %>
+        <button type="button" class="btn btn-primary btn-small" data-modal="accusation" data-case-id="<%= @court_case['case_id'] %>">
+          + Add Accusation
+        </button>
+      <% end %>
+    </div>
+
     <% if @case_details[:accusations].any? %>
       <table class="data-table">
         <thead>
@@ -89,26 +140,75 @@
             <th>Code</th>
             <th>Description</th>
             <th>Evidence</th>
+            <% if current_user&.admin? %>
+              <th>Actions</th>
+            <% end %>
           </tr>
         </thead>
         <tbody>
           <% @case_details[:accusations].each do |accusation| %>
             <tr>
-              <td><%= accusation['accusation_code'] %></td>
+              <td><strong><%= accusation['accusation_code'] %></strong></td>
               <td><%= accusation['accusation_description'] %></td>
-              <td><%= truncate(accusation['evidence'], length: 100) %></td>
+              <td><%= truncate(accusation['evidence'] || 'None', length: 100) %></td>
+              <% if current_user&.admin? %>
+                <td>
+                  <%= button_to "Remove", 
+                      case_accusation_path(@court_case['case_id'], accusation['accusation_code']),
+                      method: :delete,
+                      data: { turbo_confirm: "Remove this accusation?" },
+                      class: "btn-small btn-danger" %>
+                </td>
+              <% end %>
             </tr>
           <% end %>
         </tbody>
       </table>
     <% else %>
-      <p class="empty-state">No accusations recorded.</p>
+      <p class="empty-state">No accusations added yet.</p>
     <% end %>
   </div>
 
-  # <!-- Citations from stored procedure -->
+  <!-- Accusations + Defendants Summary (from case_defendants_agg) -->
+  <% if @accusations_with_defendants.present? && @accusations_with_defendants.any? %>
+    <div class="details-card">
+      <div class="section-header">
+        <h2>📌 Accusations & Named Defendants</h2>
+        <p class="card-subtitle">
+          Each accusation in this case, with all defendants recorded for that charge.
+        </p>
+      </div>
+
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Accusation</th>
+            <th>Defendants</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @accusations_with_defendants.each do |row| %>
+            <tr>
+              <td><%= row['accusation_description'] %></td>
+              <td><%= row['defendants'] %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+
+  <!-- Citations Section -->
   <div class="details-card">
-    <h2>Citations (<%= @case_details[:citations].count %>)</h2>
+    <div class="section-header">
+      <h2>📖 Legal Citations (<%= @case_details[:citations].count %>)</h2>
+      <% if current_user&.admin? %>
+        <button type="button" class="btn btn-primary btn-small" data-modal="citation" data-case-id="<%= @court_case['case_id'] %>">
+          + Add Citation
+        </button>
+      <% end %>
+    </div>
+
     <% if @case_details[:citations].any? %>
       <table class="data-table">
         <thead>
@@ -116,27 +216,53 @@
             <th>Code</th>
             <th>Description</th>
             <th>Notes</th>
+            <% if current_user&.admin? %>
+              <th>Actions</th>
+            <% end %>
           </tr>
         </thead>
         <tbody>
           <% @case_details[:citations].each do |citation| %>
             <tr>
-              <td><%= citation['citation_code'] %></td>
+              <td><strong><%= citation['citation_code'] %></strong></td>
               <td><%= citation['citation_description'] %></td>
-              <td><%= truncate(citation['notes'], length: 100) %></td>
+              <td><%= truncate(citation['notes'] || 'None', length: 100) %></td>
+              <% if current_user&.admin? %>
+                <td>
+                  <%= button_to "Remove", 
+                      case_citation_path(@court_case['case_id'], citation['citation_code']),
+                      method: :delete,
+                      data: { turbo_confirm: "Remove this citation?" },
+                      class: "btn-small btn-danger" %>
+                </td>
+              <% end %>
             </tr>
           <% end %>
         </tbody>
       </table>
     <% else %>
-      <p class="empty-state">No citations recorded.</p>
+      <p class="empty-state">No citations added yet.</p>
     <% end %>
   </div>
 
-  # <!-- Judgement from stored procedure -->
-  <% if @case_details[:judgement] %>
-    <div class="details-card">
-      <h2>Judgement</h2>
+  <!-- Judgement Section -->
+  <div class="details-card">
+    <div class="section-header">
+      <h2>⚖️ Judgement</h2>
+      <% if current_user&.admin? %>
+        <% if @case_details[:judgement].blank? %>
+          <button type="button" class="btn btn-primary btn-small" data-modal="judgement" data-case-id="<%= @court_case['case_id'] %>">
+            + Add Judgement
+          </button>
+        <% else %>
+          <button type="button" class="btn btn-secondary btn-small" data-modal="judgement" data-case-id="<%= @court_case['case_id'] %>">
+            Edit Judgement
+          </button>
+        <% end %>
+      <% end %>
+    </div>
+
+    <% if @case_details[:judgement] %>
       <dl class="details-grid">
         <dt>Verdict By:</dt>
         <dd><%= @case_details[:judgement]['verdict_by'] %></dd>
@@ -157,20 +283,52 @@
         </dd>
         
         <dt>Fine Amount:</dt>
-        <dd><%= number_to_currency(@case_details[:judgement]['fine_amount']) %></dd>
+        <dd><%= lsd_from_shillings(@case_details[:judgement]['fine_amount']) %></dd>
+        
+        <dt>Bond Paid:</dt>
+        <dd><%= lsd_from_shillings(@case_details[:judgement]['bond_paid']) %></dd>
+        
+        <dt>Paid to Complainant:</dt>
+        <dd><%= lsd_from_shillings(@case_details[:judgement]['paid_to_complainant']) %></dd>
         
         <dt>Final:</dt>
         <dd><%= @case_details[:judgement]['is_final'] ? "Yes" : "No" %></dd>
       </dl>
-    </div>
-  <% else %>
-    <div class="details-card">
-      <p class="empty-state">No judgement recorded for this case.</p>
-    </div>
-  <% end %>
+    <% else %>
+      <p class="empty-state">No judgement recorded yet.</p>
+    <% end %>
+  </div>
 
 <% else %>
   <div class="alert alert-warning">
     Unable to load complete case details.
   </div>
+<% end %>
+
+<style>
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.empty-state {
+  padding: 2rem;
+  text-align: center;
+  color: #6c757d;
+  font-style: italic;
+}
+
+.card-subtitle {
+  color: #7f8c8d;
+  margin-bottom: 1rem;
+  font-style: italic;
+  font-size: 0.95rem;
+}
+
+</style>
+
+<% if current_user&.admin? %>
+  <%= render 'admin_modals' %>
 <% end %>

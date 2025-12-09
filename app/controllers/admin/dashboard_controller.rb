@@ -14,12 +14,24 @@ module Admin
       
       # Top courts by case count
       @top_courts = StatisticsService.get_top_courts_by_case_count(10)
-      
+
+      # ========= NEW: Top defendants with admin-controlled limit =========
+      raw_limit = params[:top_def_limit]
+      limit = raw_limit.present? ? raw_limit.to_i : 10
+
+      # safety bounds
+      limit = 10  if limit <= 0
+      limit = 100 if limit > 100
+
+      @top_def_limit  = limit
+      @top_defendants = StatisticsService.get_top_defendants(limit)
+      # ================================================================
+
       # Most active people with stored function data
       @most_active_people = get_most_active_people(10)
       
       # Recent activity
-      @recent_cases = get_recent_cases(5)
+      @recent_cases  = get_recent_cases(5)
       @recent_people = get_recent_people(5)
     end
 

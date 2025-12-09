@@ -65,4 +65,7 @@ gem "dotenv-rails", groups: [:development, :test, :production]
 gem 'devise'
 gem 'pundit'
 
+gem "chartkick"
+gem "groupdate"
+
 gem 'rack-attack'

@@ -1,4 +1,6 @@
 class CourtService < ApplicationService
+  require 'csv'
+
   def self.find_all(filters = {})
     sql = <<-SQL
       SELECT c.*,
@@ -21,8 +23,8 @@ class CourtService < ApplicationService
     end
 
     if filters[:court_code].present?
-      sql += " AND c.court_code = :court_code"
-      params[:court_code] = filters[:court_code]
+      sql += " AND c.court_code LIKE :court_code"
+      params[:court_code] = "%#{filters[:court_code]}%"   # <-- partial match
     end
 
     if filters[:active].present?
@@ -164,5 +166,39 @@ class CourtService < ApplicationService
 
     result = execute_query(sql, { case_id: case_id })
     result.first
+  end
+
+  def self.count_all(filters = {})
+    sql = <<-SQL
+      SELECT COUNT(DISTINCT c.court_id) AS total
+      FROM court c
+      LEFT JOIN courtCase cc ON c.court_id = cc.court_id
+      WHERE 1=1
+    SQL
+
+    params = {}
+
+    if filters[:state].present?
+      sql += " AND c.state = :state"
+      params[:state] = filters[:state]
+    end
+
+    if filters[:city].present?
+      sql += " AND c.city = :city"
+      params[:city] = filters[:city]
+    end
+
+    if filters[:court_code].present?
+      sql += " AND c.court_code LIKE :court_code"
+      params[:court_code] = "%#{filters[:court_code]}%"
+    end
+
+    if filters[:active].present?
+      sql += " AND c.active = :active"
+      params[:active] = filters[:active] == 'true' || filters[:active] == true
+    end
+
+    result = execute_query(sql, params).first
+    (result && result['total'].to_i) || 0
   end
 end

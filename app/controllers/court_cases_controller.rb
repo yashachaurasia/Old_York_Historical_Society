@@ -7,33 +7,64 @@ class CourtCasesController < ApplicationController
     authorize CourtCase
 
     @stats = StatisticsService.get_dashboard_stats
-    
+
+    # For filters
+    @courts = CourtService.find_active
+    @states = @courts
+                .map { |c| c['state'] }
+                .compact
+                .reject { |s| s == 'UNKNOWN' }
+                .uniq
+                .sort
+
     # Pagination setup
     page = params[:page].to_i
     page = 1 if page < 1
     per_page = 20
     offset = (page - 1) * per_page
 
+    # Filters for the index list
     filters = {
-      court_id: params[:court_id],
+      court_id:  params[:court_id],
+      state:     params[:state],
       date_from: params[:date_from],
-      date_to: params[:date_to],
-      limit: per_page,
-      offset: offset
+      date_to:   params[:date_to],
+      limit:     per_page,
+      offset:    offset
     }.compact
-    
+
     @court_cases = CourtCaseService.find_all(filters)
+
+    # NEW: filtered total count for pagination
+    count_filters = filters.except(:limit, :offset)
+    @total_cases  = CourtCaseService.count_all(count_filters)
 
     respond_to do |format|
       format.html
 
       format.csv do
-        # If ?all=true => export EVERYTHING, ignoring filters & pagination
+        # Filters for CSV (no pagination)
+        csv_filters = {
+          court_id:  params[:court_id],
+          state:     params[:state],
+          date_from: params[:date_from],
+          date_to:   params[:date_to]
+        }.compact
+
         if params[:all] == 'true'
+          # Export EVERYTHING in the DB, ignoring filters & pagination
           full_rows = CourtCaseService.get_all_cases_full_summary
           filename  = "case_full_summary_ALL_#{Date.current}.csv"
+
+        elsif params[:filtered] == 'true'
+          # Export ALL filtered cases (ignores pagination, respects filters)
+          filtered_cases = CourtCaseService.find_all(csv_filters)
+          case_ids       = filtered_cases.map { |cc| cc['case_id'] }
+          full_rows      = CourtCaseService.get_cases_full_summary(case_ids)
+          filename       = "case_full_summary_filtered_#{Date.current}.csv"
+
         else
-          # Current behavior: export only the cases on this page
+          # Default: export only the cases on the current page
           case_ids  = @court_cases.map { |cc| cc['case_id'] }
           full_rows = CourtCaseService.get_cases_full_summary(case_ids)
           filename  = "case_full_summary_page#{page}_#{Date.current}.csv"
@@ -76,8 +107,6 @@ class CourtCasesController < ApplicationController
                   type: 'text/csv'
       end
     end
-
-    
   end
 
 def show

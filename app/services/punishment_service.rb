@@ -25,7 +25,7 @@ class PunishmentService < ApplicationService
     sql += " GROUP BY p.punishment_code, p.description, p.active"
     sql += " ORDER BY p.active DESC, p.punishment_code"
 
-    # Pagination (direct integer interpolation to avoid quoting)
+    # Pagination
     if filters[:limit].present?
       limit_value = filters[:limit].to_i
       sql += " LIMIT #{limit_value}"
@@ -38,13 +38,35 @@ class PunishmentService < ApplicationService
 
     results = execute_query(sql, params)
 
-    # Convert MySQL TINYINT to Ruby boolean for all results
     results.each do |punishment|
       punishment['active'] = punishment['active'] == 1 || punishment['active'] == true
     end
     
     results
+  end
 
+  # NEW: count punishments matching filters (for pagination totals)
+  def self.count_all(filters = {})
+    sql = <<-SQL
+      SELECT COUNT(*) AS total
+      FROM punishment p
+      WHERE 1=1
+    SQL
+
+    params = {}
+
+    if filters[:active].present?
+      sql += " AND p.active = :active"
+      params[:active] = filters[:active] == 'true' || filters[:active] == true
+    end
+
+    if filters[:search].present?
+      sql += " AND (p.punishment_code LIKE :search OR p.description LIKE :search)"
+      params[:search] = "%#{filters[:search]}%"
+    end
+
+    result = execute_query(sql, params).first
+    (result && result['total'].to_i) || 0
   end
 
   def self.find_by_code(punishment_code)

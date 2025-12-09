@@ -1,4 +1,5 @@
 class CitationsController < ApplicationController
+  require 'csv'
   before_action :set_citation, only: [:show, :edit, :update, :destroy, :toggle_active]
   
   def index
@@ -12,15 +13,51 @@ class CitationsController < ApplicationController
     per_page = 15
     offset = (page - 1) * per_page
 
-    # Add filters support
+    # Filters for this page
     filters = {
       active: params[:active],
       search: params[:search],
-      limit: per_page,
+      limit:  per_page,
       offset: offset
     }.compact
     
     @citations = CitationService.find_all(filters)
+
+    # Filtered total (no limit/offset)
+    count_filters      = filters.except(:limit, :offset)
+    @total_citations   = CitationService.count_all(count_filters)
+
+    respond_to do |format|
+      format.html
+
+      # Single export: all filtered rows (or all if no filters)
+      format.csv do
+        export_filters = {
+          active: params[:active],
+          search: params[:search]
+        }.compact
+
+        rows     = CitationService.find_all(export_filters) # no pagination
+        filename = "citations_#{Date.current}.csv"
+
+        csv_data = CSV.generate(headers: true) do |csv|
+          csv << ['citation_code', 'description', 'active', 'case_count']
+
+          rows.each do |row|
+            csv << [
+              row['citation_code'],
+              row['description'],
+              (row['active'] ? 'true' : 'false'),
+              row['case_count']
+            ]
+          end
+        end
+
+        send_data csv_data,
+                  filename: filename,
+                  type: 'text/csv'
+      end
+    end
   end
 
   def show

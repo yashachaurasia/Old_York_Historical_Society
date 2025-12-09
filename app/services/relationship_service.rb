@@ -42,6 +42,21 @@ class RelationshipService < ApplicationService
       params[:relation] = filters[:relation]
     end
 
+    # NEW: free-text search on names and locations
+    if filters[:search].present?
+      sql += <<-SQL
+        AND (
+          p1.first_name LIKE :search OR p1.last_name LIKE :search OR
+          p2.first_name LIKE :search OR p2.last_name LIKE :search OR
+          CONCAT(p1.first_name, ' ', p1.last_name) LIKE :search OR
+          CONCAT(p2.first_name, ' ', p2.last_name) LIKE :search OR
+          p1.city LIKE :search OR p1.state LIKE :search OR
+          p2.city LIKE :search OR p2.state LIKE :search
+        )
+      SQL
+      params[:search] = "%#{filters[:search]}%"
+    end
+
     sql += " ORDER BY p1.last_name, p1.first_name, p2.last_name, p2.first_name"
     
     # Pagination (direct integer interpolation to avoid quoting)
@@ -56,6 +71,56 @@ class RelationshipService < ApplicationService
     end
 
     execute_query(sql, params)
+  end
+
+  # NEW: count for pagination (filtered total)
+  def self.count_all(filters = {})
+    sql = <<-SQL
+      SELECT COUNT(*) AS count
+      FROM relationship r
+      INNER JOIN person p1 ON r.related_id = p1.person_id
+      INNER JOIN person p2 ON r.related_to = p2.person_id
+      WHERE 1=1
+    SQL
+
+    params = {}
+
+    if filters[:person_id].present?
+      sql += " AND (r.related_id = :person_id OR r.related_to = :person_id)"
+      params[:person_id] = filters[:person_id]
+    end
+
+    if filters[:related_id].present?
+      sql += " AND r.related_id = :related_id"
+      params[:related_id] = filters[:related_id]
+    end
+
+    if filters[:related_to].present?
+      sql += " AND r.related_to = :related_to"
+      params[:related_to] = filters[:related_to]
+    end
+
+    if filters[:relation].present?
+      sql += " AND r.relation = :relation"
+      params[:relation] = filters[:relation]
+    end
+
+    if filters[:search].present?
+      sql += <<-SQL
+        AND (
+          p1.first_name LIKE :search OR p1.last_name LIKE :search OR
+          p2.first_name LIKE :search OR p2.last_name LIKE :search OR
+          CONCAT(p1.first_name, ' ', p1.last_name) LIKE :search OR
+          CONCAT(p2.first_name, ' ', p2.last_name) LIKE :search OR
+          p1.city LIKE :search OR p1.state LIKE :search OR
+          p2.city LIKE :search OR p2.state LIKE :search
+        )
+      SQL
+      params[:search] = "%#{filters[:search]}%"
+    end
+
+    result = execute_query(sql, params)
+    result.first['count'].to_i
   end
 
   # Find a specific relationship by composite key

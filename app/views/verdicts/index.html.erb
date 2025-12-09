@@ -3,6 +3,11 @@
   <% if policy(Verdict).new? %>
     <%= link_to "New Verdict", new_verdict_path, class: "btn btn-primary" %>
   <% end %>
+    <%= link_to "Export (CSV)",
+                verdicts_path(
+                  params.permit(:active, :search).merge(format: :csv)
+                ),
+                class: "btn btn-export" %>
 </div>
 
 <!-- Search/Filter Form -->
@@ -35,12 +40,12 @@
   page = 1 if page < 1
   per_page = 15
 
-  total_cases     = (@stats && @stats['verdicts_count']).to_i
+  total_verdicts     = (@total_verdicts || 0).to_i
   total_displayed = @verdicts.length
 
-  if total_cases > 0
+  if total_verdicts > 0
     start_record = (page - 1) * per_page + 1
-    end_record   = [start_record + total_displayed - 1, total_cases].min
+    end_record   = [start_record + total_displayed - 1, total_verdicts].min
   else
     start_record = 0
     end_record   = 0
@@ -60,7 +65,7 @@
     
     <span class="page-indicator">Page <%= page %></span>
     
-    <% if total_cases > page * per_page %>
+    <% if total_verdicts > page * per_page %>
       <%= link_to "Next →",
                   verdicts_path(params.permit(:active, :search).merge(page: page + 1)),
                   class: "btn btn-primary" %>
@@ -71,13 +76,13 @@
 </div>
 
 <div class="pagination-info">
-  <% if total_cases > 0 %>
+  <% if total_verdicts > 0 %>
     <p>
       Showing <%= start_record %> - <%= end_record %> of
-      <strong><%= total_cases %></strong> records (Page <%= page %>)
+      <strong><%= total_verdicts %></strong> records (Page <%= page %>)
     </p>
   <% else %>
-    <p>No cases found</p>
+    <p>No verdicts found</p>
   <% end %>
 </div>
 
@@ -147,7 +152,7 @@
     
     <span class="page-indicator">Page <%= page %></span>
     
-    <% if total_cases > page * per_page %>
+    <% if total_verdicts > page * per_page %>
       <%= link_to "Next →",
                   verdicts_path(params.permit(:active, :search).merge(page: page + 1)),
                   class: "btn btn-primary" %>
@@ -173,6 +178,11 @@
 .inactive-row {
   opacity: 0.6;
   background-color: #f8f9fa;
+}
+
+.text-muted {
+  color: #95a5a6;
+  font-style: italic;
 }
 
 code {
@@ -202,20 +212,6 @@ code {
   color: white;
 }
 
-.btn-small {
-  font-size: 0.85rem;
-  padding: 0.4rem 0.7rem;
-  border: none;
-  cursor: pointer;
-  font-family: inherit;
-  transition: background 0.3s;
-  text-decoration: none;
-  display: inline-block;
-  background: #ecf0f1;
-  color: #2c3e50;
-  white-space: nowrap;
-}
-
 .btn-warning {
   background: #ffc107;
   color: #212529;
@@ -234,21 +230,80 @@ code {
   background: #218838;
 }
 
-.btn-danger {
-  background: #e74c3c;
-  color: white;
+
+.header-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
 }
 
-.btn-danger:hover {
-  background: #c0392b;
+.btn-small-export {
+  background: #17a2b8;
+  color: #fff;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.85rem;
 }
 
-.btn-secondary {
-  background: #95a5a6;
-  color: white;
+.btn-small-export:hover {
+  background: #138496;
+  color: #fff;
 }
 
-.btn-secondary:hover {
-  background: #7f8c8d;
+.pagination-info {
+  background: #f8f9fa;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  border-radius: 4px;
+  border-left: 4px solid #007bff;
+}
+
+.pagination-info p {
+  margin: 0;
+  color: #495057;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.pagination-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 2rem;
+  padding: 1rem;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.pagination-buttons {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+.page-indicator {
+  padding: 0.5rem 1rem;
+  background: #e9ecef;
+  border-radius: 4px;
+  font-weight: 600;
+  color: #495057;
+}
+
+.per-page-selector {
+  color: #6c757d;
+  font-size: 0.9rem;
+}
+
+.btn.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.text-center {
+  text-align: center;
+  padding: 2rem;
+  color: #6c757d;
+  font-style: italic;
 }
 </style>

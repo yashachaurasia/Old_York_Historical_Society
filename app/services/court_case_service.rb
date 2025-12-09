@@ -257,6 +257,11 @@ class CourtCaseService < ApplicationService
       params[:court_id] = filters[:court_id]
     end
 
+    if filters[:state].present?
+      sql += " AND c.state = :state"
+      params[:state] = filters[:state]
+    end
+
     if filters[:date_from].present?
       sql += " AND cc.case_created_date >= :date_from"
       params[:date_from] = filters[:date_from]
@@ -290,6 +295,40 @@ class CourtCaseService < ApplicationService
     end
 
     execute_query(sql, params)
+  end
+
+  def self.count_all(filters = {})
+    sql = <<-SQL
+      SELECT COUNT(DISTINCT cc.case_id) AS total
+      FROM courtCase cc
+      INNER JOIN court c ON cc.court_id = c.court_id
+      WHERE 1=1
+    SQL
+
+    params = {}
+
+    if filters[:court_id].present?
+      sql += " AND cc.court_id = :court_id"
+      params[:court_id] = filters[:court_id]
+    end
+
+    if filters[:state].present?
+      sql += " AND c.state = :state"
+      params[:state] = filters[:state]
+    end
+
+    if filters[:date_from].present?
+      sql += " AND cc.case_created_date >= :date_from"
+      params[:date_from] = filters[:date_from]
+    end
+
+    if filters[:date_to].present?
+      sql += " AND cc.case_created_date <= :date_to"
+      params[:date_to] = filters[:date_to]
+    end
+
+    result = execute_query(sql, params).first
+    (result && result['total'].to_i) || 0
   end
 
   def self.find_by_id(case_id)

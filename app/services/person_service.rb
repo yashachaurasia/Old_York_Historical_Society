@@ -34,9 +34,10 @@ class PersonService < ApplicationService
 
     params = {}
 
+    # Deceased filter: 'true' / 'false'
     if filters[:deceased].present?
       sql += " AND p.deceased = :deceased"
-      params[:deceased] = filters[:deceased]
+      params[:deceased] = (filters[:deceased] == 'true' || filters[:deceased] == true)
     end
 
     if filters[:state].present?
@@ -44,15 +45,21 @@ class PersonService < ApplicationService
       params[:state] = filters[:state]
     end
 
+    # NEW: city partial match
+    if filters[:city].present?
+      sql += " AND p.city LIKE :city"
+      params[:city] = "%#{filters[:city]}%"
+    end
+
     if filters[:search].present?
       sql += " AND (p.first_name LIKE :search OR p.last_name LIKE :search)"
       params[:search] = "%#{filters[:search]}%"
     end
 
-    # Add active filter
+    # Active filter
     if filters[:active].present?
       sql += " AND p.active = :active"
-      params[:active] = filters[:active] == 'true' || filters[:active] == true
+      params[:active] = (filters[:active] == 'true' || filters[:active] == true)
     end
 
     sql += " ORDER BY p.active DESC, p.last_name, p.first_name"
@@ -72,11 +79,24 @@ class PersonService < ApplicationService
     
     # Convert MySQL TINYINT to Ruby boolean for all results
     results.each do |person|
-      person['active'] = person['active'] == 1 || person['active'] == true
+      person['active']   = person['active']   == 1 || person['active']   == true
       person['deceased'] = person['deceased'] == 1 || person['deceased'] == true
     end
     
     results
+  end
+
+  # Add distinct_states for dropdown
+  def self.distinct_states
+    sql = <<-SQL
+      SELECT DISTINCT state
+      FROM person
+      WHERE state IS NOT NULL
+        AND state <> 'UNKNOWN'
+      ORDER BY state
+    SQL
+
+    execute_query(sql, {}).map { |row| row['state'] }
   end
 
   # Find person by ID
@@ -441,6 +461,39 @@ class PersonService < ApplicationService
     result['total_defendant_cases'] = result['case_count'].to_i if result['case_count']
 
     result || {}
+  end
+  
+  def self.count_all(filters = {})
+    sql = <<-SQL
+      SELECT COUNT(*) AS total
+      FROM person p
+      WHERE 1=1
+    SQL
+
+    params = {}
+
+    if filters[:deceased].present?
+      sql += " AND p.deceased = :deceased"
+      params[:deceased] = filters[:deceased]
+    end
+
+    if filters[:state].present?
+      sql += " AND p.state = :state"
+      params[:state] = filters[:state]
+    end
+
+    if filters[:search].present?
+      sql += " AND (p.first_name LIKE :search OR p.last_name LIKE :search)"
+      params[:search] = "%#{filters[:search]}%"
+    end
+
+    if filters[:active].present?
+      sql += " AND p.active = :active"
+      params[:active] = filters[:active] == 'true' || filters[:active] == true
+    end
+
+    result = execute_query(sql, params).first
+    (result && result['total'].to_i) || 0
   end
   
 end

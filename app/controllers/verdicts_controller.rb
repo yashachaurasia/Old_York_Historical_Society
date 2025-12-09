@@ -1,4 +1,5 @@
 class VerdictsController < ApplicationController
+  require 'csv'
   before_action :set_verdict, only: [:show, :edit, :update, :destroy, :toggle_active]
 
   def index
@@ -12,15 +13,52 @@ class VerdictsController < ApplicationController
     per_page = 15
     offset = (page - 1) * per_page
 
-    # Add filters support
+    # Filters for this page
     filters = {
       active: params[:active],
       search: params[:search],
-      limit: per_page,
+      limit:  per_page,
       offset: offset
     }.compact
     
     @verdicts = VerdictService.find_all(filters)
+
+    # Filtered total (no limit/offset)
+    count_filters    = filters.except(:limit, :offset)
+    @total_verdicts  = VerdictService.count_all(count_filters)
+
+    respond_to do |format|
+      format.html
+
+      # Single CSV export: all filtered verdicts (or all if no filters)
+      format.csv do
+        export_filters = {
+          active: params[:active],
+          search: params[:search]
+        }.compact
+
+        rows     = VerdictService.find_all(export_filters)  # no pagination
+        filename = "verdicts_#{Date.current}.csv"
+
+        csv_data = CSV.generate(headers: true) do |csv|
+          csv << ['verdict_code', 'name', 'category', 'active', 'judgement_count']
+
+          rows.each do |row|
+            csv << [
+              row['verdict_code'],
+              row['name'],
+              row['category'],
+              (row['active'] ? 'true' : 'false'),
+              row['judgement_count']
+            ]
+          end
+        end
+
+        send_data csv_data,
+                  filename: filename,
+                  type: 'text/csv'
+      end
+    end
   end
 
   def show

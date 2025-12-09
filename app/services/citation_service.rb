@@ -37,14 +37,37 @@ class CitationService < ApplicationService
     end
     
     results = execute_query(sql, params)
-    # Convert MySQL TINYINT to Ruby boolean for all results
     results.each do |citation|
       citation['active'] = citation['active'] == 1 || citation['active'] == true
     end
     
     results
-
   end
+
+  # NEW: count citations matching filters (for pagination)
+  def self.count_all(filters = {})
+    sql = <<-SQL
+      SELECT COUNT(*) AS total
+      FROM citation c
+      WHERE 1=1
+    SQL
+
+    params = {}
+
+    if filters[:active].present?
+      sql += " AND c.active = :active"
+      params[:active] = filters[:active] == 'true' || filters[:active] == true
+    end
+
+    if filters[:search].present?
+      sql += " AND (c.citation_code LIKE :search OR c.description LIKE :search)"
+      params[:search] = "%#{filters[:search]}%"
+    end
+
+    result = execute_query(sql, params).first
+    (result && result['total'].to_i) || 0
+  end
+
 
   def self.find_by_code(citation_code)
     sql = <<-SQL

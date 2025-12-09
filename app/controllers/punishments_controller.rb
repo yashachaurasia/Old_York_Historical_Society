@@ -1,4 +1,5 @@
 class PunishmentsController < ApplicationController
+  require 'csv'
   before_action :set_punishment, only: [:show, :edit, :update, :destroy, :toggle_active]
 
   def index
@@ -12,15 +13,51 @@ class PunishmentsController < ApplicationController
     per_page = 15
     offset = (page - 1) * per_page
 
-    # Add filters support
+    # Filters for this page
     filters = {
       active: params[:active],
       search: params[:search],
-      limit: per_page,
+      limit:  per_page,
       offset: offset
     }.compact 
-    
+      
     @punishments = PunishmentService.find_all(filters)
+
+    # Filtered total (no limit/offset)
+    count_filters       = filters.except(:limit, :offset)
+    @total_punishments  = PunishmentService.count_all(count_filters)
+
+    respond_to do |format|
+      format.html
+
+      # Single CSV export: all filtered punishments (or all if no filters)
+      format.csv do
+        export_filters = {
+          active: params[:active],
+          search: params[:search]
+        }.compact
+
+        rows     = PunishmentService.find_all(export_filters)  # no pagination
+        filename = "punishments_#{Date.current}.csv"
+
+        csv_data = CSV.generate(headers: true) do |csv|
+          csv << ['punishment_code', 'description', 'active', 'judgement_count']
+
+          rows.each do |row|
+            csv << [
+              row['punishment_code'],
+              row['description'],
+              (row['active'] ? 'true' : 'false'),
+              row['judgement_count']
+            ]
+          end
+        end
+
+        send_data csv_data,
+                  filename: filename,
+                  type: 'text/csv'
+      end
+    end
   end
 
   def show

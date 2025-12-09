@@ -421,4 +421,52 @@ class CourtCaseService < ApplicationService
     execute_query(sql, { case_id: case_id })
   end
 
+  # ---------------------------------------------------
+  # FULL SUMMARY HELPERS (using case_full_summary view)
+  # ---------------------------------------------------
+
+  # All rows for a single case_id (one row per accusation/defendants combo)
+  def self.get_case_full_summary(case_id)
+    sql = <<-SQL
+      SELECT *
+      FROM case_full_summary
+      WHERE case_id = :case_id
+      ORDER BY case_created_date, description
+    SQL
+
+    execute_query(sql, { case_id: case_id })
+  end
+
+  # All full-summary rows for an array of case_ids
+  # (used by index CSV export)
+  def self.get_cases_full_summary(case_ids)
+    return [] if case_ids.blank?
+
+    # Avoid binding array directly; expand into IN (?,?,...) safely
+    placeholders = case_ids.map.with_index { |_, i| ":id_#{i}" }.join(', ')
+    params = {}
+    case_ids.each_with_index do |cid, i|
+      params[:"id_#{i}"] = cid
+    end
+
+    sql = <<-SQL
+      SELECT *
+      FROM case_full_summary
+      WHERE case_id IN (#{placeholders})
+      ORDER BY case_created_date, case_id, description
+    SQL
+
+    execute_query(sql, params)
+  end
+
+  def self.get_all_cases_full_summary
+    sql = <<-SQL
+      SELECT *
+      FROM case_full_summary
+      ORDER BY case_created_date, case_id, description
+    SQL
+
+    execute_query(sql, {})
+  end
+
 end

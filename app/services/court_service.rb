@@ -153,4 +153,16 @@ class CourtService < ApplicationService
 
     execute_query(sql, {})
   end
+
+  def self.get_case_summary(case_id)
+    sql = <<-SQL
+      SELECT *
+      FROM case_summary
+      WHERE case_id = :case_id
+      LIMIT 1
+    SQL
+
+    result = execute_query(sql, { case_id: case_id })
+    result.first
+  end
 end

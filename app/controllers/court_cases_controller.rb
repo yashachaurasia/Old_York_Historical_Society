@@ -1,4 +1,6 @@
 class CourtCasesController < ApplicationController
+  require 'csv'
+
   before_action :set_court_case, only: [:show, :edit, :update, :destroy]
 
   def index
@@ -22,6 +24,59 @@ class CourtCasesController < ApplicationController
     
     @court_cases = CourtCaseService.find_all(filters)
 
+    respond_to do |format|
+      format.html
+
+      format.csv do
+        # If ?all=true => export EVERYTHING, ignoring filters & pagination
+        if params[:all] == 'true'
+          full_rows = CourtCaseService.get_all_cases_full_summary
+          filename  = "case_full_summary_ALL_#{Date.current}.csv"
+        else
+          # Current behavior: export only the cases on this page
+          case_ids  = @court_cases.map { |cc| cc['case_id'] }
+          full_rows = CourtCaseService.get_cases_full_summary(case_ids)
+          filename  = "case_full_summary_page#{page}_#{Date.current}.csv"
+        end
+
+        csv_data = CSV.generate(headers: true) do |csv|
+          csv << [
+            'case_id',
+            'case_created_date',
+            'court_fees',
+            'court_name',
+            'accusation_description',
+            'evidence',
+            'defendants',
+            'verdict_name',
+            'punishment_description',
+            'fine_amount',
+            'paid_to_complainant'
+          ]
+
+          full_rows.each do |row|
+            csv << [
+              row['case_id'],
+              row['case_created_date'],
+              row['court_fees'],
+              row['court_name'],
+              row['description'],              # accusation description
+              row['evidence'],
+              row['defendants'],
+              row['verdict_name'],
+              row['punishment_description'],
+              row['fine_amount'],
+              row['paid_to_complainant']
+            ]
+          end
+        end
+
+        send_data csv_data,
+                  filename: filename,
+                  type: 'text/csv'
+      end
+    end
+
     
   end
 
@@ -32,6 +87,9 @@ def show
     @case_details = StoredProcedureService.get_case_details(@court_case['case_id'])
 
     @case_summary  = CourtCaseService.get_case_summary(@court_case['case_id'])
+
+    # NEW: full summary rows from case_full_summary view
+    @case_full_summary_rows = CourtCaseService.get_case_full_summary(@court_case['case_id'])
 
     # NEW: accusations + aggregated defendants from view
     @accusations_with_defendants = CourtCaseService.get_defendants_by_accusation(@court_case['case_id'])
@@ -48,6 +106,48 @@ def show
       Rails.logger.info "Loaded #{@all_verdicts.length} verdicts for modal"
       Rails.logger.info "Loaded #{@all_punishments.length} punishments for modal"
     end
+
+  respond_to do |format|
+    format.html
+    format.csv do
+      csv_data = CSV.generate(headers: true) do |csv|
+        csv << [
+          'case_id',
+          'case_created_date',
+          'court_fees',
+          'court_name',
+          'accusation_description',
+          'evidence',
+          'defendants',
+          'verdict_name',
+          'punishment_description',
+          'fine_amount',
+          'paid_to_complainant'
+        ]
+
+        @case_full_summary_rows.each do |row|
+          csv << [
+            row['case_id'],
+            row['case_created_date'],
+            row['court_fees'],
+            row['court_name'],
+            row['description'],
+            row['evidence'],
+            row['defendants'],
+            row['verdict_name'],
+            row['punishment_description'],
+            row['fine_amount'],
+            row['paid_to_complainant']
+          ]
+        end
+      end
+
+      send_data csv_data,
+                filename: "case_#{@court_case['case_id']}_full_summary_#{Date.current}.csv",
+                type: 'text/csv'
+    end
+  end
+
 end
 
   def new

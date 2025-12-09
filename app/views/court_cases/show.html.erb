@@ -13,6 +13,10 @@
         class: "btn btn-danger" %>
   <% end %>
   <%= link_to "Back to Cases", court_cases_path, class: "btn" %>
+
+  <%= link_to "Download full case summary (CSV)",
+      court_case_path(@court_case['case_id'], format: :csv),
+      class: "btn btn-export" %>
 </div>
 
 <!-- Using stored procedure sp_GetCaseDetails results -->

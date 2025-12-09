@@ -4,7 +4,7 @@ class CourtsController < ApplicationController
   def index
     authorize Court
 
-    @stats = StatisticsService.get_dashboard_stats;
+    @stats = StatisticsService.get_dashboard_stats
 
     # Pagination setup
     page = params[:page].to_i
@@ -15,7 +15,7 @@ class CourtsController < ApplicationController
     # Add filters support
     filters = {
       state: params[:state],
-      city: params[:city],
+      city:  params[:city],
       limit: per_page,
       offset: offset
     }.compact
@@ -25,7 +25,15 @@ class CourtsController < ApplicationController
 
   def show
     authorize Court
+
+    # Basic case list for this court
     @court_cases = CourtService.get_cases(@court['court_id'])
+
+    # Enrich each case with summary info from case_summary view
+    @court_cases.each do |case_row|
+      summary = CourtService.get_case_summary(case_row['case_id'])
+      case_row.merge!(summary) if summary.present?
+    end
   end
 
   def new

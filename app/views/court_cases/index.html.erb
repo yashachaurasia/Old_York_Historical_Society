@@ -1,8 +1,22 @@
 <div class="page-header">
   <h1>Court Cases</h1>
-  <% if policy(CourtCase).new? %>
-    <%= link_to "New Case", new_court_case_path, class: "btn btn-primary" %>
-  <% end %>
+  <div class="button-toolbar">
+    <% if policy(CourtCase).new? %>
+      <%= link_to "New Case", new_court_case_path, class: "btn btn-primary" %>
+    <% end %>
+
+    <!-- Export just the current page, respecting current filters/page -->
+    <%= link_to "Export This Page (CSV)",
+                court_cases_path(
+                  params.permit(:court_id, :date_from, :date_to, :page).merge(format: :csv)
+                ),
+                class: "btn btn-export" %>
+
+    <!-- Export ALL cases in the database, ignoring filters/pagination -->
+    <%= link_to "Export ALL Cases (CSV)",
+                court_cases_path(format: :csv, all: 'true'),
+                class: "btn btn-export" %>
+  </div>
 </div>
 
 <%
@@ -155,5 +169,10 @@
   padding: 2rem;
   color: #6c757d;
   font-style: italic;
+}
+.button-toolbar {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
 }
 </style>

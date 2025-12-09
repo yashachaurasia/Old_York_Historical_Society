@@ -153,4 +153,32 @@ class StatisticsService < ApplicationService
     result = execute_query(sql, {})
     result.first
   end
+
+  def self.get_top_defendants(limit = 10)
+    limit = limit.to_i
+    # sane defaults / bounds
+    limit = 10 if limit <= 0
+    limit = 100 if limit > 100  # optional max cap
+
+    sql = <<-SQL
+      SELECT
+        person_id,
+        defendant_name,
+        COUNT(DISTINCT case_id) AS case_count,
+        MIN(case_created_date) AS first_case_date,
+        MAX(case_created_date) AS last_case_date,
+        GROUP_CONCAT(
+          DISTINCT d.description
+          ORDER BY d.description
+          SEPARATOR ', '
+        ) AS accusation_types
+      FROM case_defendants d
+      GROUP BY person_id, defendant_name
+      ORDER BY case_count DESC, defendant_name
+      LIMIT #{limit}
+    SQL
+
+    execute_query(sql)
+  end
+
 end

@@ -179,14 +179,74 @@ class CourtCaseService < ApplicationService
   # EXISTING METHODS (unchanged)
   # ===================================================================
 
+  # def self.find_all(filters = {})
+  #   sql = <<-SQL
+  #     SELECT cc.*,
+  #            c.name as court_name,
+  #            COUNT(DISTINCT p.person_id) as participant_count
+  #     FROM courtCase cc
+  #     INNER JOIN court c ON cc.court_id = c.court_id
+  #     LEFT JOIN participation p ON cc.case_id = p.case_id
+  #     WHERE 1=1
+  #   SQL
+
+  #   params = {}
+
+  #   if filters[:court_id].present?
+  #     sql += " AND cc.court_id = :court_id"
+  #     params[:court_id] = filters[:court_id]
+  #   end
+
+  #   if filters[:date_from].present?
+  #     sql += " AND cc.case_created_date >= :date_from"
+  #     params[:date_from] = filters[:date_from]
+  #   end
+
+  #   if filters[:date_to].present?
+  #     sql += " AND cc.case_created_date <= :date_to"
+  #     params[:date_to] = filters[:date_to]
+  #   end
+
+  #   sql += " GROUP BY cc.case_id, cc.case_created_date, cc.case_updated_date, cc.court_fees, cc.court_id, c.name ORDER BY cc.case_created_date DESC"
+
+  #   # Pagination (direct integer interpolation to avoid quoting)
+  #   if filters[:limit].present?
+  #     limit_value = filters[:limit].to_i
+  #     sql += " LIMIT #{limit_value}"
+      
+  #     if filters[:offset].present?
+  #       offset_value = filters[:offset].to_i
+  #       sql += " OFFSET #{offset_value}"
+  #     end
+  #   end
+    
+  #   execute_query(sql, params)
+  # end
+
   def self.find_all(filters = {})
     sql = <<-SQL
-      SELECT cc.*,
-             c.name as court_name,
-             COUNT(DISTINCT p.person_id) as participant_count
+      SELECT 
+        cc.*,
+        c.name as court_name,
+        COUNT(DISTINCT p.person_id) as participant_count,
+        -- NEW: aggregated accusations & defendants from view
+        GROUP_CONCAT(
+          DISTINCT cda.description
+          ORDER BY cda.description
+          SEPARATOR '; '
+        ) AS accusations_summary,
+        GROUP_CONCAT(
+          DISTINCT cda.defendants
+          ORDER BY cda.defendants
+          SEPARATOR ' | '
+        ) AS defendants_summary
       FROM courtCase cc
-      INNER JOIN court c ON cc.court_id = c.court_id
-      LEFT JOIN participation p ON cc.case_id = p.case_id
+      INNER JOIN court c 
+        ON cc.court_id = c.court_id
+      LEFT JOIN participation p 
+        ON cc.case_id = p.case_id
+      LEFT JOIN case_defendants_agg cda
+        ON cda.case_id = cc.case_id
       WHERE 1=1
     SQL
 
@@ -207,7 +267,27 @@ class CourtCaseService < ApplicationService
       params[:date_to] = filters[:date_to]
     end
 
-    sql += " GROUP BY cc.case_id, cc.case_created_date, cc.case_updated_date, cc.court_fees, cc.court_id, c.name ORDER BY cc.case_created_date DESC"
+    sql += <<-SQL
+      GROUP BY 
+        cc.case_id,
+        cc.case_created_date,
+        cc.case_updated_date,
+        cc.court_fees,
+        cc.court_id,
+        c.name
+      ORDER BY cc.case_created_date DESC
+    SQL
+
+    # Pagination (direct integer interpolation to avoid quoting)
+    if filters[:limit].present?
+      limit_value = filters[:limit].to_i
+      sql += " LIMIT #{limit_value}"
+
+      if filters[:offset].present?
+        offset_value = filters[:offset].to_i
+        sql += " OFFSET #{offset_value}"
+      end
+    end
 
     execute_query(sql, params)
   end
@@ -312,4 +392,81 @@ class CourtCaseService < ApplicationService
     result = execute_query(sql, { case_id: case_id })
     result.first
   end
+
+
+  def self.get_case_summary(case_id)
+    sql = <<-SQL
+      SELECT *
+      FROM case_summary
+      WHERE case_id = :case_id
+      LIMIT 1
+    SQL
+
+    result = execute_query(sql, { case_id: case_id })
+    result.first
+  end
+
+  def self.get_defendants_by_accusation(case_id)
+    sql = <<-SQL
+      SELECT 
+        case_id,
+        case_created_date,
+        description AS accusation_description,
+        defendants
+      FROM case_defendants_agg
+      WHERE case_id = :case_id
+      ORDER BY accusation_description
+    SQL
+
+    execute_query(sql, { case_id: case_id })
+  end
+
+  # ---------------------------------------------------
+  # FULL SUMMARY HELPERS (using case_full_summary view)
+  # ---------------------------------------------------
+
+  # All rows for a single case_id (one row per accusation/defendants combo)
+  def self.get_case_full_summary(case_id)
+    sql = <<-SQL
+      SELECT *
+      FROM case_full_summary
+      WHERE case_id = :case_id
+      ORDER BY case_created_date, description
+    SQL
+
+    execute_query(sql, { case_id: case_id })
+  end
+
+  # All full-summary rows for an array of case_ids
+  # (used by index CSV export)
+  def self.get_cases_full_summary(case_ids)
+    return [] if case_ids.blank?
+
+    # Avoid binding array directly; expand into IN (?,?,...) safely
+    placeholders = case_ids.map.with_index { |_, i| ":id_#{i}" }.join(', ')
+    params = {}
+    case_ids.each_with_index do |cid, i|
+      params[:"id_#{i}"] = cid
+    end
+
+    sql = <<-SQL
+      SELECT *
+      FROM case_full_summary
+      WHERE case_id IN (#{placeholders})
+      ORDER BY case_created_date, case_id, description
+    SQL
+
+    execute_query(sql, params)
+  end
+
+  def self.get_all_cases_full_summary
+    sql = <<-SQL
+      SELECT *
+      FROM case_full_summary
+      ORDER BY case_created_date, case_id, description
+    SQL
+
+    execute_query(sql, {})
+  end
+
 end

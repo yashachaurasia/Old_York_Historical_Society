@@ -25,7 +25,25 @@ class CitationService < ApplicationService
     sql += " GROUP BY c.citation_code, c.description, c.active"
     sql += " ORDER BY c.active DESC, c.citation_code"
 
-    execute_query(sql, params)
+    # Pagination (direct integer interpolation to avoid quoting)
+    if filters[:limit].present?
+      limit_value = filters[:limit].to_i
+      sql += " LIMIT #{limit_value}"
+      
+      if filters[:offset].present?
+        offset_value = filters[:offset].to_i
+        sql += " OFFSET #{offset_value}"
+      end
+    end
+    
+    results = execute_query(sql, params)
+    # Convert MySQL TINYINT to Ruby boolean for all results
+    results.each do |citation|
+      citation['active'] = citation['active'] == 1 || citation['active'] == true
+    end
+    
+    results
+
   end
 
   def self.find_by_code(citation_code)
@@ -40,7 +58,15 @@ class CitationService < ApplicationService
     SQL
     
     result = execute_query(sql, { code: citation_code })
-    result.first
+    citation = result.first
+
+    # Convert MySQL TINYINT to Ruby boolean
+    if citation
+      citation['active'] = citation['active'] == 1 || citation['active'] == true
+    end
+
+    citation
+    
   end
 
   def self.create(attributes)

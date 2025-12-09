@@ -6,42 +6,62 @@
     <%= csp_meta_tag %>
     <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
+    <%= javascript_include_tag 'relationship_modal', defer: true %>
+    <%= javascript_include_tag 'court_case_modals', defer: true %>
   </head>
 
   <body>
     <nav class="navbar">
+      <!-- Brand / logo -->
       <div class="nav-brand">
-        <%= link_to "Old York Court Records", root_path %>
+        <%= link_to(
+              user_signed_in? ?
+                (current_user.admin? ? admin_dashboard_path : court_cases_path) :
+                root_path,
+              class: "brand-link"
+            ) do %>
+          <div class="nav-logo-wrapper">
+            <%= image_tag "oy_logo.png",
+                          alt: "Old York Historical Society",
+                          class: "nav-logo" %>
+          </div>
+          <span class="brand-text">Old York Court Records</span>
+        <% end %>
       </div>
-      
-      <div class="nav-links">
-        <% if user_signed_in? %>
-          <%= link_to "People", people_path %>
-          <%= link_to "Courts", courts_path %>
-          <%= link_to "Cases", court_cases_path %>
-          <%= link_to "Accusations", accusations_path %>
-          <%= link_to "Citations", citations_path %>
-          <%= link_to "Verdicts", verdicts_path %>
-          <%= link_to "Punishments", punishments_path %>
-          
+
+      <% if user_signed_in? %>
+        <!-- Center nav links -->
+        <div class="nav-links">
+          <%= link_to "People",       people_path %>
+          <%= link_to "Courts",       courts_path %>
+          <%= link_to "Cases",        court_cases_path %>
+          <%= link_to "Accusations",  accusations_path %>
+          <%= link_to "Citations",    citations_path %>
+          <%= link_to "Verdicts",     verdicts_path %>
+          <%= link_to "Punishments",  punishments_path %>
+
           <% if current_user.admin? %>
             <span class="admin-badge">ADMIN</span>
             <%= link_to "Dashboard", admin_dashboard_path %>
           <% end %>
-          
-          <div class="user-menu">
-            <span>Welcome, <%= current_user.name %></span>
-            <%= link_to "Edit Profile", edit_user_registration_path %>
-            <!-- Use button_to for proper DELETE request -->
-            <%= button_to "Sign Out", destroy_user_session_path, 
-                method: :delete,
-                class: "btn-sign-out" %>
-          </div>
-        <% else %>
-          <%= link_to "Sign In", new_user_session_path %>
-          <%= link_to "Sign Up", new_user_registration_path %>
-        <% end %>
-      </div>
+        </div>
+
+        <!-- Right side user menu -->
+        <div class="user-menu">
+          <span>Welcome, <%= current_user.name %></span>
+          <%= link_to "Edit Profile", edit_user_registration_path, class: "user-link" %>
+          <%= button_to "Sign Out",
+                        destroy_user_session_path,
+                        method: :delete,
+                        class: "btn btn-primary btn-sign-out" %>
+        </div>
+      <% else %>
+        <!-- When logged out: auth links on the right -->
+        <div class="nav-links nav-links-right">
+          <%= link_to "Sign In",  new_user_session_path %>
+          <%= link_to "Sign Up",  new_user_registration_path %>
+        </div>
+      <% end %>
     </nav>
 
     <div class="container">

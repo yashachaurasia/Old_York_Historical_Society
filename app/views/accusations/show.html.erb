@@ -1,28 +1,33 @@
 <div class="page-header">
   <h1>
-    <%= @accusation['accusation_code'] %>
+    <%= @accusation['accusation_code'] %> - 
     <% if @accusation['active'] %>
       <span class="badge badge-success">Active</span>
     <% else %>
       <span class="badge badge-secondary">Inactive</span>
     <% end %>
   </h1>
-  <div class="actions">
+</div>
+
+<!-- Buttons in their own section -->
+  <div class="button-toolbar">
     <% if policy(Accusation).edit? %>
       <%= link_to "Edit", edit_accusation_path(@accusation['accusation_code']), class: "btn btn-secondary" %>
-      <%= link_to @accusation['active'] ? "Deactivate" : "Activate", 
+      <%= button_to @accusation['active'] ? "Deactivate" : "Activate", 
           toggle_active_accusation_path(@accusation['accusation_code']), 
-          data: { turbo_method: :patch, turbo_confirm: "Change accusation status?" },
+          method: :patch,
+          data: { turbo_confirm: "Change accusation status?" },
           class: "btn #{@accusation['active'] ? 'btn-warning' : 'btn-success'}" %>
     <% end %>
     <% if policy(Accusation).destroy? %>
-      <%= link_to "Delete", accusation_path(@accusation['accusation_code']), 
-          data: { turbo_method: :delete, turbo_confirm: "Delete permanently?" }, 
+      <%= button_to "Delete", accusation_path(@accusation['accusation_code']), 
+          method: :delete,
+          data: { turbo_confirm: "Delete permanently?" }, 
           class: "btn btn-danger" %>
     <% end %>
     <%= link_to "Back to Accusations", accusations_path, class: "btn" %>
   </div>
-</div>
+
 
 <div class="details-card">
   <h2>Accusation Details</h2>

@@ -7,22 +7,26 @@
       <span class="badge badge-secondary">Inactive</span>
     <% end %>
   </h1>
-  <div class="actions">
+</div>
+
+<!-- Buttons in their own section -->
+  <div class="button-toolbar">
     <% if policy(Citation).edit? %>
       <%= link_to "Edit", edit_citation_path(@citation['citation_code']), class: "btn btn-secondary" %>
-      <%= link_to @citation['active'] ? "Deactivate" : "Activate", 
+      <%= button_to @citation['active'] ? "Deactivate" : "Activate", 
           toggle_active_citation_path(@citation['citation_code']), 
-          data: { turbo_method: :patch, turbo_confirm: "Change citation status?" },
+          method: :patch,
+          data: { turbo_confirm: "Change citation status?" },
           class: "btn #{@citation['active'] ? 'btn-warning' : 'btn-success'}" %>
     <% end %>
     <% if policy(Citation).destroy? %>
-      <%= link_to "Delete", citation_path(@citation['citation_code']), 
-          data: { turbo_method: :delete, turbo_confirm: "Delete permanently?" }, 
+      <%= button_to "Delete", citation_path(@citation['citation_code']), 
+          method: :delete,
+          data: { turbo_confirm: "Delete permanently?" }, 
           class: "btn btn-danger" %>
     <% end %>
     <%= link_to "Back to Citations", citations_path, class: "btn" %>
   </div>
-</div>
 
 <div class="details-card">
   <h2>Citation Details</h2>

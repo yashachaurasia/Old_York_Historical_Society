@@ -20,21 +20,43 @@
   </thead>
   <tbody>
     <% @judgements.each do |judgement| %>
+      <% judgement_id = judgement['judgement_id'] %>
       <tr>
-        <td><%= link_to judgement.case_id, judgement.court_case %></td>
-        <td><%= judgement.verdict_by %></td>
-        <td><%= judgement.judgement_date&.strftime("%Y-%m-%d") || "-" %></td>
-        <td><%= judgement.verdict.name %></td>
-        <td><%= judgement.punishment.punishment_code %></td>
-        <td><%= number_to_currency(judgement.fine_amount) %></td>
-        <td><%= judgement.is_final ? "✓" : "✗" %></td>
+        <td>
+          <%= link_to judgement['case_id'], court_case_path(judgement['case_id']) %>
+        </td>
+
+        <td><%= judgement['verdict_by'] || 'Unknown' %></td>
+
+        <td>
+          <%= judgement['judgement_date'] ? judgement['judgement_date'].strftime("%Y-%m-%d") : "-" %>
+        </td>
+
+        <td><%= judgement['verdict_name'] || judgement['verdict_code'] %></td>
+
+        <td><%= judgement['punishment_code'] || '-' %></td>
+
+        <td><%= lsd_from_shillings(judgement['fine_amount'] || 0.0) %></td>
+
+        <td><%= (judgement['is_final'].to_i == 1) ? "✓" : "✗" %></td>
+
         <td class="actions">
-          <%= link_to "View", judgement, class: "btn-small" %>
-          <% if policy(judgement).edit? %>
-            <%= link_to "Edit", edit_judgement_path(judgement), class: "btn-small btn-secondary" %>
-          <% end %>
-          <% if policy(judgement).destroy? %>
-            <%= link_to "Delete", judgement, data: { turbo_method: :delete, turbo_confirm: "Delete?" }, class: "btn-small btn-danger" %>
+          <% if judgement_id.present? %>
+            <%= link_to "View", judgement_path(judgement_id), class: "btn-small" %>
+
+            <% if policy(Judgement).edit? %>
+              <%= link_to "Edit", edit_judgement_path(judgement_id),
+                          class: "btn-small btn-secondary" %>
+            <% end %>
+
+            <% if policy(Judgement).destroy? %>
+              <%= link_to "Delete",
+                          judgement_path(judgement_id),
+                          data: { turbo_method: :delete, turbo_confirm: "Delete?" },
+                          class: "btn-small btn-danger" %>
+            <% end %>
+          <% else %>
+            <span class="text-muted">No judgement ID</span>
           <% end %>
         </td>
       </tr>

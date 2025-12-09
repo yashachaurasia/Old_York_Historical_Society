@@ -1,0 +1,713 @@
+<div class="relationship-row">
+  <% if defined?(index) && index > 0 %>
+    <button type="button" class="remove-relationship">✕ Remove</button>
+  <% end %>
+  
+  <%= form.fields_for "relationships[#{index}]", relationship do |rf| %>
+    <div class="form-row">
+      <!-- Person Search with Advanced Filters -->
+      <div class="form-group person-search-group">
+        <%= rf.label :related_to, "Related Person" %>
+        <div class="person-search-wrapper">
+          <!-- Search Input with Button -->
+          <div class="search-input-group">
+            <input type="text" 
+                   class="form-control person-search" 
+                   id="person-search-<%= index %>"
+                   data-index="<%= index %>"
+                   placeholder="Search by name, city, or state..."
+                   value=""
+                   autocomplete="off">
+            <button type="button" 
+                    class="btn-search" 
+                    data-index="<%= index %>"
+                    data-action="search"
+                    title="Search">
+              🔍 Search
+            </button>
+          </div>
+          
+          <!-- Hidden field for selected person ID -->
+          <%= rf.hidden_field :related_to, 
+              value: relationship['related_to'], 
+              id: "person-related-to-#{index}" %>
+          
+          <!-- Selected Person Display -->
+          <div class="selected-person" id="selected-person-<%= index %>" style="display: <%= relationship['related_to'].present? ? 'block' : 'none' %>">
+            <div class="selected-person-info">
+              <span class="selected-name"><%= relationship['related_person_name'] %></span>
+              <button type="button" class="btn-clear-selection" data-index="<%= index %>">✕ Clear</button>
+            </div>
+          </div>
+          
+          <!-- Search Results Dropdown -->
+          <div class="search-results" id="search-results-<%= index %>">
+            <div class="search-filters">
+              <input type="text" 
+                     class="filter-input" 
+                     id="filter-state-<%= index %>"
+                     placeholder="State (ME, CA)"
+                     maxlength="2"
+                     data-index="<%= index %>">
+              <input type="text" 
+                     class="filter-input" 
+                     id="filter-city-<%= index %>"
+                     placeholder="City"
+                     data-index="<%= index %>">
+              <button type="button" 
+                      class="btn-apply-filters" 
+                      data-index="<%= index %>">
+                Apply Filters
+              </button>
+            </div>
+            <div class="search-status" id="search-status-<%= index %>">
+              Type to search or click search button
+            </div>
+            <div class="results-container" id="results-container-<%= index %>">
+              <!-- Results will be populated here -->
+            </div>
+          </div>
+        </div>
+        <small class="form-text">Type to search, use filters to narrow results. Click a person to select.</small>
+      </div>
+
+      <!-- Relationship Type -->
+      <div class="form-group">
+        <%= rf.label :relation, "Relationship Type" %>
+        <%= rf.select :relation,
+            options_for_select(
+              [
+                ['Spouse', 'spouse'],
+                ['Parent', 'parent'],
+                ['Father', 'father'],
+                ['Mother', 'mother'],
+                ['Daughter', 'daughter'],
+                ['Son', 'son'],
+                ['Brother', 'brother'],
+                ['Sister', 'sister'],
+                ['Uncle', 'uncle'],
+                ['Aunt', 'aunt'],
+                ['Child', 'child'],
+                ['Sibling', 'sibling'],
+                ['Guardian', 'guardian'],
+                ['Friend', 'friend'],
+                ['Dependent', 'dependent'],
+                ['Family Member', 'family member'],
+                ['Business Partner', 'business_partner'],
+                ['Colleague', 'colleague'],
+                ['Other', 'other']
+              ],
+              relationship['relation']
+            ),
+            { prompt: "Select relationship type" },
+            { class: "form-control" } %>
+      </div>
+    </div>
+  <% end %>
+</div>
+
+<style>
+.person-search-group {
+  flex: 2;
+}
+
+.person-search-wrapper {
+  position: relative;
+}
+
+.search-input-group {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.btn-search {
+  padding: 0.5rem 1rem;
+  background: #007bff;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 1.2rem;
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+
+.btn-search:hover {
+  background: #0056b3;
+}
+
+.btn-search:active {
+  background: #004085;
+}
+
+.selected-person {
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  background: #e7f3ff;
+  border: 2px solid #007bff;
+  border-radius: 4px;
+}
+
+.selected-person-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.selected-name {
+  font-weight: 600;
+  color: #0056b3;
+}
+
+.btn-clear-selection {
+  background: #dc3545;
+  color: white;
+  border: none;
+  padding: 0.25rem 0.5rem;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  transition: background 0.2s;
+}
+
+.btn-clear-selection:hover {
+  background: #c82333;
+}
+
+.search-results {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  max-height: 450px;
+  overflow: hidden;
+  z-index: 1000;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  display: none;
+  margin-top: 0.25rem;
+}
+
+.search-filters {
+  padding: 0.75rem;
+  background: #f8f9fa;
+  border-bottom: 1px solid #dee2e6;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.filter-input {
+  flex: 1;
+  padding: 0.5rem;
+  border: 1px solid #ced4da;
+  border-radius: 3px;
+  font-size: 0.875rem;
+}
+
+.filter-input:focus {
+  outline: none;
+  border-color: #007bff;
+  box-shadow: 0 0 0 0.2rem rgba(0,123,255,.25);
+}
+
+.btn-apply-filters {
+  padding: 0.5rem 1rem;
+  background: #28a745;
+  color: white;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  transition: background 0.2s;
+}
+
+.btn-apply-filters:hover {
+  background: #218838;
+}
+
+.search-status {
+  padding: 0.5rem 0.75rem;
+  background: #e9ecef;
+  border-bottom: 1px solid #dee2e6;
+  font-size: 0.875rem;
+  color: #495057;
+  text-align: center;
+  font-style: italic;
+}
+
+.results-container {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.search-result-item {
+  padding: 0.75rem;
+  cursor: pointer;
+  border-bottom: 1px solid #f0f0f0;
+  transition: background-color 0.2s;
+}
+
+.search-result-item:hover {
+  background: #f8f9fa;
+}
+
+.search-result-item:last-child {
+  border-bottom: none;
+}
+
+.result-name {
+  font-weight: 600;
+  color: #212529;
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.result-details {
+  font-size: 0.875rem;
+  color: #6c757d;
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.result-detail {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.no-results {
+  padding: 1.5rem;
+  text-align: center;
+  color: #6c757d;
+  font-style: italic;
+}
+
+.results-count {
+  padding: 0.5rem 0.75rem;
+  background: #e9ecef;
+  border-bottom: 1px solid #dee2e6;
+  font-size: 0.875rem;
+  color: #495057;
+  font-weight: 500;
+}
+</style>
+
+<script>
+(function() {
+  'use strict';
+  
+  console.log('🚀 Relationship search script loaded');
+
+  // Store all people data for client-side search
+  let allPeopleData = [];
+  let searchCache = {};
+  let USE_SERVER_SEARCH = false;
+  
+  // Initialize when DOM is ready
+  function initialize() {
+    console.log('📋 Initializing relationship search...');
+    
+    try {
+      const peopleDataElement = document.getElementById('people-data');
+      if (peopleDataElement) {
+        allPeopleData = JSON.parse(peopleDataElement.textContent);
+        USE_SERVER_SEARCH = allPeopleData.length > 1000;
+        console.log(`✅ Loaded ${allPeopleData.length} people for search`);
+        console.log(`📊 Using ${USE_SERVER_SEARCH ? 'SERVER' : 'CLIENT'} search`);
+      } else {
+        console.warn('⚠️ people-data element not found');
+      }
+    } catch (e) {
+      console.error('❌ Error loading people data:', e);
+    }
+    
+    // Set up event listeners
+    setupEventListeners();
+  }
+  
+  function setupEventListeners() {
+    console.log('🔗 Setting up event listeners...');
+    
+    // Use event delegation on document
+    document.addEventListener('click', handleClick, true);
+    document.addEventListener('input', handleInput, true);
+    document.addEventListener('keypress', handleKeypress, true);
+    
+    console.log('✅ Event listeners set up');
+  }
+
+  // Debounce function for optimized search
+  function debounce(func, wait) {
+    let timeout;
+    return function executedFunction(...args) {
+      const later = () => {
+        clearTimeout(timeout);
+        func(...args);
+      };
+      clearTimeout(timeout);
+      timeout = setTimeout(later, wait);
+    };
+  }
+
+  // Server-side search (for large datasets)
+  async function performServerSearch(index, searchTerm, stateValue, cityValue) {
+    const statusDiv = document.getElementById(`search-status-${index}`);
+    const resultsContainer = document.getElementById(`results-container-${index}`);
+    
+    try {
+      statusDiv.textContent = 'Searching server...';
+      statusDiv.style.display = 'block';
+      
+      const params = new URLSearchParams();
+      if (searchTerm) params.append('q', searchTerm);
+      if (stateValue) params.append('state', stateValue);
+      if (cityValue) params.append('city', cityValue);
+      
+      const response = await fetch(`/people/search?${params.toString()}`);
+      const data = await response.json();
+      
+      if (data.success) {
+        displayResults(index, data.results, resultsContainer, statusDiv);
+      } else {
+        statusDiv.textContent = 'Search failed. Please try again.';
+        statusDiv.style.display = 'block';
+      }
+    } catch (error) {
+      console.error('Server search error:', error);
+      statusDiv.textContent = 'Search error. Using local search...';
+      // Fallback to client-side search
+      performClientSearch(index, searchTerm, stateValue, cityValue, resultsContainer, statusDiv);
+    }
+  }
+
+  // Client-side search (for small datasets or fallback)
+  function performClientSearch(index, searchTerm, stateValue, cityValue, resultsContainer, statusDiv) {
+    let matches = allPeopleData;
+    
+    // Apply filters sequentially
+    if (searchTerm.length > 0) {
+      matches = matches.filter(p => p.full_name.toLowerCase().includes(searchTerm));
+    }
+    
+    if (stateValue.length > 0) {
+      matches = matches.filter(p => p.state && p.state.toUpperCase() === stateValue);
+    }
+    
+    if (cityValue.length > 0) {
+      matches = matches.filter(p => p.city && p.city.toLowerCase().includes(cityValue));
+    }
+    
+    // Sort by relevance
+    matches.sort((a, b) => {
+      const aExact = a.full_name.toLowerCase() === searchTerm;
+      const bExact = b.full_name.toLowerCase() === searchTerm;
+      if (aExact && !bExact) return -1;
+      if (!aExact && bExact) return 1;
+      return a.full_name.localeCompare(b.full_name);
+    });
+    
+    displayResults(index, matches, resultsContainer, statusDiv);
+  }
+
+  // Main search function with caching
+  function performSearch(index, forceSearch = false) {
+    const searchInput = document.getElementById(`person-search-${index}`);
+    const stateFilter = document.getElementById(`filter-state-${index}`);
+    const cityFilter = document.getElementById(`filter-city-${index}`);
+    const resultsDiv = document.getElementById(`search-results-${index}`);
+    const resultsContainer = document.getElementById(`results-container-${index}`);
+    const statusDiv = document.getElementById(`search-status-${index}`);
+    
+    if (!searchInput || !resultsDiv) {
+      console.error('Search elements not found for index:', index);
+      return;
+    }
+    
+    const searchTerm = searchInput.value.toLowerCase().trim();
+    const stateValue = stateFilter.value.toUpperCase().trim();
+    const cityValue = cityFilter.value.toLowerCase().trim();
+    
+    console.log('Performing search:', { searchTerm, stateValue, cityValue, forceSearch });
+    
+    // Check if we need to search (allow empty search if forced via button click)
+    if (!forceSearch && searchTerm.length === 0 && stateValue.length === 0 && cityValue.length === 0) {
+      resultsDiv.style.display = 'none';
+      return;
+    }
+    
+    resultsDiv.style.display = 'block';
+    
+    // Create cache key
+    const cacheKey = `${searchTerm}|${stateValue}|${cityValue}`;
+    
+    // Check cache first (for client-side search only)
+    if (!USE_SERVER_SEARCH && searchCache[cacheKey]) {
+      console.log('Using cached results');
+      displayResults(index, searchCache[cacheKey], resultsContainer, statusDiv);
+      return;
+    }
+    
+    // Show loading
+    statusDiv.textContent = 'Searching...';
+    statusDiv.style.display = 'block';
+    
+    // Choose search method based on dataset size
+    if (USE_SERVER_SEARCH) {
+      performServerSearch(index, searchTerm, stateValue, cityValue);
+    } else {
+      performClientSearch(index, searchTerm, stateValue, cityValue, resultsContainer, statusDiv);
+      // Cache results for client-side search
+      const filteredResults = performClientSearchAndReturn(searchTerm, stateValue, cityValue);
+      searchCache[cacheKey] = filteredResults;
+    }
+  }
+  
+  // Helper to get filtered results for caching
+  function performClientSearchAndReturn(searchTerm, stateValue, cityValue) {
+    let matches = allPeopleData;
+    
+    if (searchTerm.length > 0) {
+      matches = matches.filter(p => p.full_name.toLowerCase().includes(searchTerm));
+    }
+    
+    if (stateValue.length > 0) {
+      matches = matches.filter(p => p.state && p.state.toUpperCase() === stateValue);
+    }
+    
+    if (cityValue.length > 0) {
+      matches = matches.filter(p => p.city && p.city.toLowerCase().includes(cityValue));
+    }
+    
+    return matches;
+  }
+
+  // Display search results
+  function displayResults(index, matches, resultsContainer, statusDiv) {
+    console.log('Displaying', matches.length, 'results');
+    
+    if (matches.length > 0) {
+      statusDiv.style.display = 'none';
+      const countHtml = `<div class="results-count">Found ${matches.length} result${matches.length !== 1 ? 's' : ''}</div>`;
+      const resultsHtml = matches.map(p => `
+        <div class="search-result-item" data-person-id="${p.id}" data-person-name="${p.full_name}">
+          <span class="result-name">${p.full_name}</span>
+          <div class="result-details">
+            ${p.city && p.city !== 'UNKNOWN' ? `<span class="result-detail">📍 ${p.city}</span>` : ''}
+            ${p.state && p.state !== 'UNKNOWN' ? `<span class="result-detail">🗺️ ${p.state}</span>` : ''}
+            ${p.date_of_birth ? `<span class="result-detail">📅 ${p.date_of_birth}</span>` : ''}
+          </div>
+        </div>
+      `).join('');
+      
+      resultsContainer.innerHTML = countHtml + resultsHtml;
+    } else {
+      statusDiv.textContent = 'No matches found. Try different search terms or filters.';
+      statusDiv.style.display = 'block';
+      resultsContainer.innerHTML = '';
+    }
+  }
+
+  // Debounced search for input events (300ms delay)
+  const debouncedSearch = debounce(performSearch, 300);
+
+  // Real-time search on input (debounced)
+  document.addEventListener('input', function(e) {
+    if (e.target.classList.contains('person-search') || 
+        e.target.classList.contains('filter-input')) {
+      const index = e.target.getAttribute('data-index');
+      if (index) debouncedSearch(index);
+    }
+  });
+
+  // Instant search on button click
+  document.addEventListener('click', function(e) {
+    // Search button click
+    if (e.target.classList.contains('btn-search') || e.target.closest('.btn-search')) {
+      e.preventDefault();
+      e.stopPropagation();
+      
+      const button = e.target.classList.contains('btn-search') ? e.target : e.target.closest('.btn-search');
+      const index = button.getAttribute('data-index');
+      console.log('🔍 Search button clicked, index:', index);
+      
+      if (index) {
+        const searchInput = document.getElementById(`person-search-${index}`);
+        const resultsDiv = document.getElementById(`search-results-${index}`);
+        
+        console.log('Search input element:', searchInput);
+        console.log('Search input value:', searchInput?.value);
+        console.log('Results div:', resultsDiv);
+        
+        if (resultsDiv) {
+          resultsDiv.style.display = 'block';
+        }
+        
+        // Force immediate search (pass true to allow empty searches)
+        performSearch(index, true);
+      }
+    }
+    
+    // Apply filters button
+    if (e.target.classList.contains('btn-apply-filters')) {
+      e.preventDefault();
+      e.stopPropagation();
+      
+      const index = e.target.getAttribute('data-index');
+      if (index) {
+        console.log('✅ Apply filters clicked, index:', index);
+        performSearch(index, true);
+      }
+    }
+    
+    // Select person from results
+    if (e.target.closest('.search-result-item')) {
+      const item = e.target.closest('.search-result-item');
+      const personId = item.dataset.personId;
+      const personName = item.dataset.personName;
+      const resultsElement = item.closest('.search-results');
+      if (!resultsElement) return;
+      
+      const index = resultsElement.id.split('-')[2];
+      
+      console.log('Selected person:', { personId, personName, index });
+      
+      // Set values
+      const searchInput = document.getElementById(`person-search-${index}`);
+      const hiddenField = document.getElementById(`person-related-to-${index}`);
+      const selectedDiv = document.getElementById(`selected-person-${index}`);
+      const resultsDiv = document.getElementById(`search-results-${index}`);
+      const stateFilter = document.getElementById(`filter-state-${index}`);
+      const cityFilter = document.getElementById(`filter-city-${index}`);
+      
+      if (searchInput) searchInput.value = '';
+      if (hiddenField) hiddenField.value = personId;
+      
+      // Show selected person display
+      if (selectedDiv) {
+        selectedDiv.style.display = 'block';
+        const nameSpan = selectedDiv.querySelector('.selected-name');
+        if (nameSpan) nameSpan.textContent = personName;
+      }
+      
+      // Hide search results and clear filters
+      if (resultsDiv) resultsDiv.style.display = 'none';
+      if (stateFilter) stateFilter.value = '';
+      if (cityFilter) cityFilter.value = '';
+    }
+    
+    // Clear selection
+    if (e.target.classList.contains('btn-clear-selection')) {
+      e.preventDefault();
+      const index = e.target.getAttribute('data-index');
+      if (!index) return;
+      
+      console.log('Clearing selection for index:', index);
+      
+      const searchInput = document.getElementById(`person-search-${index}`);
+      const hiddenField = document.getElementById(`person-related-to-${index}`);
+      const selectedDiv = document.getElementById(`selected-person-${index}`);
+      const stateFilter = document.getElementById(`filter-state-${index}`);
+      const cityFilter = document.getElementById(`filter-city-${index}`);
+      
+      if (searchInput) searchInput.value = '';
+      if (hiddenField) hiddenField.value = '';
+      if (selectedDiv) selectedDiv.style.display = 'none';
+      if (stateFilter) stateFilter.value = '';
+      if (cityFilter) cityFilter.value = '';
+      
+      // Clear cache
+      searchCache = {};
+    }
+  });
+
+  // Close search results when clicking outside
+  document.addEventListener('click', function(e) {
+    if (!e.target.closest('.person-search-wrapper')) {
+      document.querySelectorAll('.search-results').forEach(div => {
+        div.style.display = 'none';
+      });
+    }
+  });
+
+  // Enter key to search
+  document.addEventListener('keypress', function(e) {
+    if (e.key === 'Enter' && 
+        (e.target.classList.contains('person-search') || 
+         e.target.classList.contains('filter-input'))) {
+      e.preventDefault();
+      const index = e.target.getAttribute('data-index');
+      if (index) {
+        console.log('Enter key pressed, searching index:', index);
+        performSearch(index);
+      }
+    }
+  });
+  // Handle person selection
+  function handlePersonSelection(item) {
+    const personId = item.dataset.personId;
+    const personName = item.dataset.personName;
+    const resultsElement = item.closest('.search-results');
+    if (!resultsElement) return;
+    
+    const index = resultsElement.id.split('-')[2];
+    console.log('👤 Selected person:', { personId, personName, index });
+    
+    const searchInput = document.getElementById(`person-search-${index}`);
+    const hiddenField = document.getElementById(`person-related-to-${index}`);
+    const selectedDiv = document.getElementById(`selected-person-${index}`);
+    const resultsDiv = document.getElementById(`search-results-${index}`);
+    const stateFilter = document.getElementById(`filter-state-${index}`);
+    const cityFilter = document.getElementById(`filter-city-${index}`);
+    
+    if (searchInput) searchInput.value = '';
+    if (hiddenField) hiddenField.value = personId;
+    
+    if (selectedDiv) {
+      selectedDiv.style.display = 'block';
+      const nameSpan = selectedDiv.querySelector('.selected-name');
+      if (nameSpan) nameSpan.textContent = personName;
+    }
+    
+    if (resultsDiv) resultsDiv.style.display = 'none';
+    if (stateFilter) stateFilter.value = '';
+    if (cityFilter) cityFilter.value = '';
+  }
+  
+  // Handle clear selection
+  function handleClearSelection(button) {
+    const index = button.getAttribute('data-index');
+    if (!index) return;
+    
+    console.log('🗑️ Clearing selection for index:', index);
+    
+    const searchInput = document.getElementById(`person-search-${index}`);
+    const hiddenField = document.getElementById(`person-related-to-${index}`);
+    const selectedDiv = document.getElementById(`selected-person-${index}`);
+    const stateFilter = document.getElementById(`filter-state-${index}`);
+    const cityFilter = document.getElementById(`filter-city-${index}`);
+    
+    if (searchInput) searchInput.value = '';
+    if (hiddenField) hiddenField.value = '';
+    if (selectedDiv) selectedDiv.style.display = 'none';
+    if (stateFilter) stateFilter.value = '';
+    if (cityFilter) cityFilter.value = '';
+    
+    searchCache = {};
+  }
+  
+  // Debounced search
+  const debouncedSearch = debounce(performSearch, 300);
+  
+  // Initialize on DOM ready or immediately if already loaded
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initialize);
+  } else {
+    initialize();
+  }
+})();
+</script>

@@ -1,11 +1,23 @@
 class CourtsController < ApplicationController
-  before_action :set_court, only: [:show, :edit, :update, :destroy]
+  before_action :set_court, only: [:show, :edit, :update, :destroy, :toggle_active]
 
   def index
     authorize Court
+
+    @stats = StatisticsService.get_dashboard_stats
+
+    # Pagination setup
+    page = params[:page].to_i
+    page = 1 if page < 1
+    per_page = 15
+    offset = (page - 1) * per_page
+
+    # Add filters support
     filters = {
       state: params[:state],
-      city: params[:city]
+      city:  params[:city],
+      limit: per_page,
+      offset: offset
     }.compact
     
     @courts = CourtService.find_all(filters)
@@ -13,7 +25,15 @@ class CourtsController < ApplicationController
 
   def show
     authorize Court
+
+    # Basic case list for this court
     @court_cases = CourtService.get_cases(@court['court_id'])
+
+    # Enrich each case with summary info from case_summary view
+    @court_cases.each do |case_row|
+      summary = CourtService.get_case_summary(case_row['case_id'])
+      case_row.merge!(summary) if summary.present?
+    end
   end
 
   def new
@@ -61,6 +81,23 @@ class CourtsController < ApplicationController
       redirect_to courts_url, alert: "Error deleting court: #{e.message}"
     end
   end
+  
+  # NEW: Toggle active status
+  def toggle_active
+    authorize Court
+    
+    begin
+      if @court['active']
+        CourtService.deactivate(@court['court_id'])
+        redirect_to court_path(@court['court_id']), notice: 'Court has been deactivated.'
+      else
+        CourtService.activate(@court['court_id'])
+        redirect_to court_path(@court['court_id']), notice: 'Court has been reactivated.'
+      end
+    rescue => e
+      redirect_to court_path(@court['court_id']), alert: "Error: #{e.message}"
+    end
+  end
 
   private
 
@@ -72,6 +109,6 @@ class CourtsController < ApplicationController
   end
 
   def court_params
-    params.require(:court).permit(:name, :city, :state, :county).to_h.symbolize_keys
+    params.require(:court).permit(:name, :court_code, :city, :state, :county, :active).to_h.symbolize_keys
   end
 end

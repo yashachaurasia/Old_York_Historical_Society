@@ -23,7 +23,9 @@
       </div>
 
       <div class="form-group">
-        <%= form.label :first_name %>
+        <%= form.label :first_name do %>
+          First Name <span class="required">*</span>
+        <% end %>
         <%= form.text_field :first_name, value: person['first_name'], required: true, class: "form-control" %>
       </div>
 
@@ -35,7 +37,9 @@
 
     <div class="form-row">
       <div class="form-group">
-        <%= form.label :last_name %>
+        <%= form.label :last_name do %>
+          Last Name <span class="required">*</span>
+        <% end %>
         <%= form.text_field :last_name, value: person['last_name'], required: true, class: "form-control" %>
       </div>
 
@@ -49,6 +53,13 @@
         <%= form.text_field :alias, value: person['alias'], class: "form-control", placeholder: "Also known as..." %>
       </div>
     </div>
+    
+    <div class="form-row">
+      <div class="form-group">
+        <%= form.label :original_text, "Original Text (from document)" %>
+        <%= form.text_area :original_text, value: person['original_text'], class: "form-control", rows: 2, placeholder: "Original text from source document" %>
+      </div>
+    </div>
   </div>
 
   <div class="form-section">
@@ -56,7 +67,14 @@
     <div class="form-row">
       <div class="form-group">
         <%= form.label :age %>
-        <%= form.number_field :age, value: person['age'], min: 0, max: 150, class: "form-control" %>
+        <%= form.number_field :age, 
+              value: person['age'], 
+              min: 0, 
+              max: 150, 
+              class: "form-control",
+              readonly: true,
+              placeholder: "Auto-calculated from date of birth" %>
+        <small class="form-text">Age is automatically calculated from date of birth</small>
       </div>
 
       <div class="form-group">
@@ -67,7 +85,7 @@
       <div class="form-group">
         <%= form.label :deceased %>
         <div class="checkbox-wrapper">
-          <%= form.check_box :deceased, checked: person['deceased'], class: "form-checkbox" %>
+          <%= form.check_box :deceased, checked: person['deceased'].nil? ? true : person['deceased'], class: "form-checkbox" %>
           <span class="checkbox-label">Person is deceased</span>
         </div>
       </div>
@@ -106,12 +124,12 @@
 
       <div class="form-group">
         <%= form.label :state, "State (2-letter)" %>
-        <%= form.text_field :state, value: person['state'], maxlength: 2, class: "form-control", placeholder: "ME" %>
+        <%= form.text_field :state, value: person['state'], maxlength: 2, class: "form-control", placeholder: "ME", pattern: "[A-Z]{2}", title: "2-letter state code (e.g., ME, CA, NY)" %>
       </div>
 
       <div class="form-group">
         <%= form.label :zip %>
-        <%= form.text_field :zip, value: person['zip'], class: "form-control" %>
+        <%= form.text_field :zip, value: person['zip'], class: "form-control", pattern: "[0-9]{5}(-[0-9]{4})?", placeholder: "12345 or 12345-6789", title: "5-digit ZIP or ZIP+4" %>
       </div>
     </div>
   </div>
@@ -120,7 +138,9 @@
     <h3>Record Status</h3>
     
     <div class="form-group">
-      <%= form.label :active, "Record is Active" %>
+      <%= form.label :active do %>
+        Record is Active <span class="required">*</span>
+      <% end %>
       <div class="checkbox-wrapper">
         <%= form.check_box :active, checked: person['active'].nil? ? true : person['active'], class: "form-checkbox" %>
         <span class="checkbox-label">Check if this person record is currently in use</span>
@@ -134,6 +154,49 @@
     <%= link_to "Cancel", person['person_id'] ? person_path(person['person_id']) : people_path, class: "btn btn-secondary" %>
   </div>
 <% end %>
+
+<% if person['person_id'].blank? %>
+  <div class="info-message">
+    <strong>Note:</strong> After creating the person, you'll be able to add relationships on the person's detail page.
+  </div>
+<% end %>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Auto-calculate age from date_of_birth
+  const dobInput = document.getElementById('person_date_of_birth');
+  const ageInput = document.getElementById('person_age');
+
+  function calculateAgeFromDob(dobStr) {
+    if (!dobStr) return '';
+    const dob = new Date(dobStr);
+    if (isNaN(dob)) return '';
+
+    const today = new Date();
+    let age = today.getFullYear() - dob.getFullYear();
+    const monthDiff = today.getMonth() - dob.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
+      age--;
+    }
+    if (age < 0 || age > 150) return '';
+    return age;
+  }
+
+  if (dobInput && ageInput) {
+    const updateAge = () => {
+      const age = calculateAgeFromDob(dobInput.value);
+      ageInput.value = age === '' ? '' : age;
+    };
+
+    dobInput.addEventListener('change', updateAge);
+    dobInput.addEventListener('blur', updateAge);
+
+    if (dobInput.value && !ageInput.value) {
+      updateAge();
+    }
+  }
+});
+</script>
 
 <style>
 .form-section {
@@ -150,6 +213,11 @@
   margin-bottom: 1.5rem;
   color: #2c3e50;
   font-size: 1.25rem;
+}
+
+.required {
+  color: #dc3545;
+  font-weight: bold;
 }
 
 .checkbox-wrapper {
@@ -178,5 +246,14 @@
   margin-top: 0.5rem;
   font-size: 0.875rem;
   color: #6c757d;
+}
+
+.info-message {
+  margin-top: 2rem;
+  padding: 1rem;
+  background: #d1ecf1;
+  border: 1px solid #bee5eb;
+  border-radius: 4px;
+  color: #0c5460;
 }
 </style>

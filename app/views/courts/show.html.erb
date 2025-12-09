@@ -1,27 +1,31 @@
 <div class="page-header">
   <h1>
-    <%= @court['name'] %>
-    <% if @court['active'] %>
+    <%= @court['name'] %> - 
+    (<% if @court['active'] %>
       <span class="badge badge-success">Active</span>
     <% else %>
       <span class="badge badge-secondary">Inactive</span>
-    <% end %>
+    <% end %>)
   </h1>
-  <div class="actions">
-    <% if policy(Court).edit? %>
-      <%= link_to "Edit", edit_court_path(@court['court_id']), class: "btn btn-secondary" %>
-      <%= link_to @court['active'] ? "Deactivate Court" : "Activate Court", 
-          toggle_active_court_path(@court['court_id']), 
-          data: { turbo_method: :patch, turbo_confirm: "Are you sure you want to change the court status?" },
-          class: "btn #{@court['active'] ? 'btn-warning' : 'btn-success'}" %>
-    <% end %>
-    <% if policy(Court).destroy? %>
-      <%= link_to "Delete", court_path(@court['court_id']), 
-          data: { turbo_method: :delete, turbo_confirm: "Are you sure? This will permanently delete the court." }, 
-          class: "btn btn-danger" %>
-    <% end %>
-    <%= link_to "Back to Courts", courts_path, class: "btn" %>
-  </div>
+</div>
+
+<!-- Buttons in their own section -->
+<div class="button-toolbar">
+  <% if policy(Court).edit? %>
+    <%= link_to "Edit", edit_court_path(@court['court_id']), class: "btn btn-secondary" %>
+    <%= button_to @court['active'] ? "Deactivate Court" : "Activate Court", 
+        toggle_active_court_path(@court['court_id']), 
+        method: :patch,
+        data: { turbo_confirm: "Are you sure you want to change the court status?" },
+        class: "btn #{@court['active'] ? 'btn-warning' : 'btn-success'}" %>
+  <% end %>
+  <% if policy(Court).destroy? %>
+    <%= button_to "Delete", court_path(@court['court_id']), 
+        method: :delete,
+        data: { turbo_confirm: "Are you sure? This will permanently delete the court." }, 
+        class: "btn btn-danger" %>
+  <% end %>
+  <%= link_to "Back to Courts", courts_path, class: "btn" %>
 </div>
 
 <div class="details-card">
@@ -72,6 +76,10 @@
         <tr>
           <th>Case ID</th>
           <th>Created Date</th>
+          <th>Accusation</th>
+          <th>Verdict</th>
+          <th>Punishment</th>
+          <th>Fine</th>
           <th>Court Fees</th>
           <th>Actions</th>
         </tr>
@@ -80,9 +88,38 @@
         <% @court_cases.each do |court_case| %>
           <tr>
             <td><%= court_case['case_id'] %></td>
-            <td><%= court_case['case_created_date'].strftime("%Y-%m-%d") %></td>
-            <td><%= number_to_currency(court_case['court_fees']) %></td>
-            <td><%= link_to "View", court_case_path(court_case['case_id']), class: "btn-small" %></td>
+
+            <td>
+              <%= court_case['case_created_date']&.strftime("%Y-%m-%d") || "N/A" %>
+            </td>
+
+            <!-- From case_summary.description, with tooltip + truncation -->
+            <td title="<%= court_case['description'].presence || '—' %>">
+              <%= truncate(court_case['description'].presence || "—", length: 80) %>
+            </td>
+
+            <!-- From case_summary.verdict_name -->
+            <td><%= court_case['verdict_name'].presence || "—" %></td>
+
+            <!-- From case_summary.punishment_description -->
+            <td title="<%= court_case['punishment_description'].presence || '—' %>">
+              <%= truncate(court_case['punishment_description'].presence || "—", length: 60) %>
+            </td>
+
+            <!-- From case_summary.fine_amount -->
+            <td>
+              <% if court_case['fine_amount'].present? && court_case['fine_amount'].to_f > 0 %>
+                <%= lsd_from_shillings(court_case['fine_amount']) %>
+              <% else %>
+                —
+              <% end %>
+            </td>
+
+            <td><%= lsd_from_shillings(court_case['court_fees'] || 0) %></td>
+
+            <td class="actions">
+              <%= link_to "View", court_case_path(court_case['case_id']), class: "btn-small" %>
+            </td>
           </tr>
         <% end %>
       </tbody>

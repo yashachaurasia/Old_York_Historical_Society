@@ -30,6 +30,57 @@
   <% end %>
 </div>
 
+<%
+  page = params[:page].to_i
+  page = 1 if page < 1
+  per_page = 15
+
+  total_cases     = (@stats && @stats['accusations_count']).to_i
+  total_displayed = @accusations.length
+
+  if total_cases > 0
+    start_record = (page - 1) * per_page + 1
+    end_record   = [start_record + total_displayed - 1, total_cases].min
+  else
+    start_record = 0
+    end_record   = 0
+  end
+%>
+
+<!-- Pagination Controls -->
+<div class="pagination-controls">
+  <div class="pagination-buttons">
+    <% if page > 1 %>
+      <%= link_to "← Previous",
+                  accusations_path(params.permit(:active, :search).merge(page: page - 1)),
+                  class: "btn btn-primary" %>
+    <% else %>
+      <span class="btn btn-secondary disabled">← Previous</span>
+    <% end %>
+    
+    <span class="page-indicator">Page <%= page %></span>
+    
+    <% if total_cases > page * per_page %>
+      <%= link_to "Next →",
+                  accusations_path(params.permit(:active, :search).merge(page: page + 1)),
+                  class: "btn btn-primary" %>
+    <% else %>
+      <span class="btn btn-secondary disabled">Next →</span>
+    <% end %>
+  </div>
+</div>
+
+<div class="pagination-info">
+  <% if total_cases > 0 %>
+    <p>
+      Showing <%= start_record %> - <%= end_record %> of
+      <strong><%= total_cases %></strong> records (Page <%= page %>)
+    </p>
+  <% else %>
+    <p>No cases found</p>
+  <% end %>
+</div>
+
 <table class="data-table">
   <thead>
     <tr>
@@ -53,25 +104,58 @@
         <td><code><%= accusation['accusation_code'] %></code></td>
         <td><%= truncate(accusation['description'], length: 100) %></td>
         <td><%= accusation['case_count'] %></td>
-        <td class="actions">
-          <%= link_to "View", accusation_path(accusation['accusation_code']), class: "btn-small" %>
-          <% if policy(Accusation).edit? %>
-            <%= link_to "Edit", edit_accusation_path(accusation['accusation_code']), class: "btn-small btn-secondary" %>
-            <%= link_to accusation['active'] ? "Deactivate" : "Activate", 
-                toggle_active_accusation_path(accusation['accusation_code']), 
-                data: { turbo_method: :patch, turbo_confirm: "Change accusation status?" },
-                class: "btn-small #{accusation['active'] ? 'btn-warning' : 'btn-success'}" %>
-          <% end %>
-          <% if policy(Accusation).destroy? %>
-            <%= link_to "Delete", accusation_path(accusation['accusation_code']), 
-                data: { turbo_method: :delete, turbo_confirm: "Delete permanently?" }, 
-                class: "btn-small btn-danger" %>
-          <% end %>
+        <td>
+          <div class="button-toolbar">
+              <%= link_to "View", accusation_path(accusation['accusation_code']), class: "btn-small" %>
+              <% if policy(Accusation).edit? %>
+                <%= link_to "Edit", edit_accusation_path(accusation['accusation_code']), class: "btn-small btn-secondary" %>
+                <%= button_to accusation['active'] ? "Deactivate" : "Activate", 
+                    toggle_active_accusation_path(accusation['accusation_code']), 
+                    method: :patch,
+                    data: { turbo_confirm: "Change accusation status?" },
+                    form: { style: "display: inline-block; margin: 0;" },
+                    class: "btn-small #{accusation['active'] ? 'btn-warning' : 'btn-success'}" %>
+              <% end %>
+              <% if policy(Accusation).destroy? %>
+                <%= button_to "Delete", accusation_path(accusation['accusation_code']), 
+                    method: :delete,
+                    data: { turbo_confirm: "Delete permanently?" },
+                    form: { style: "display: inline-block; margin: 0;" },
+                    class: "btn-small btn-danger" %>
+              <% end %>
+            </div>
         </td>
       </tr>
     <% end %>
   </tbody>
 </table>
+
+<!-- Pagination Controls -->
+<div class="pagination-controls">
+  <div class="pagination-buttons">
+    <% if page > 1 %>
+      <%= link_to "← Previous",
+                  accusations_path(params.permit(:active, :search).merge(page: page - 1)),
+                  class: "btn btn-primary" %>
+    <% else %>
+      <span class="btn btn-secondary disabled">← Previous</span>
+    <% end %>
+    
+    <span class="page-indicator">Page <%= page %></span>
+    
+    <% if total_cases > page * per_page %>
+      <%= link_to "Next →",
+                  accusations_path(params.permit(:active, :search).merge(page: page + 1)),
+                  class: "btn btn-primary" %>
+    <% else %>
+      <span class="btn btn-secondary disabled">Next →</span>
+    <% end %>
+  </div>
+  
+  <div class="per-page-selector">
+    <span>Records per page: <%= per_page %></span>
+  </div>
+</div>
 
 <style>
 .filter-card {

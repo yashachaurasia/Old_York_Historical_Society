@@ -33,13 +33,39 @@ class CourtService < ApplicationService
     sql += " GROUP BY c.court_id, c.name, c.city, c.state, c.county, c.court_code, c.active"
     sql += " ORDER BY c.active DESC, c.state, c.city, c.name"
 
-    execute_query(sql, params)
+    # Pagination (direct integer interpolation to avoid quoting)
+    if filters[:limit].present?
+      limit_value = filters[:limit].to_i
+      sql += " LIMIT #{limit_value}"
+      
+      if filters[:offset].present?
+        offset_value = filters[:offset].to_i
+        sql += " OFFSET #{offset_value}"
+      end
+    end
+
+    results = execute_query(sql, params)
+    
+    # Convert MySQL TINYINT to Ruby boolean for all results
+    results.each do |court|
+      court['active'] = court['active'] == 1 || court['active'] == true
+    end
+    
+    results
   end
 
   def self.find_by_id(court_id)
     sql = "SELECT * FROM court WHERE court_id = :court_id LIMIT 1"
     result = execute_query(sql, { court_id: court_id })
-    result.first
+    court = result.first
+    
+    # Convert MySQL TINYINT to Ruby boolean
+    if court
+      court['active'] = court['active'] == 1 || court['active'] == true
+    end
+    
+    court
+
   end
 
   def self.create(attributes)
@@ -126,5 +152,17 @@ class CourtService < ApplicationService
     SQL
 
     execute_query(sql, {})
+  end
+
+  def self.get_case_summary(case_id)
+    sql = <<-SQL
+      SELECT *
+      FROM case_summary
+      WHERE case_id = :case_id
+      LIMIT 1
+    SQL
+
+    result = execute_query(sql, { case_id: case_id })
+    result.first
   end
 end

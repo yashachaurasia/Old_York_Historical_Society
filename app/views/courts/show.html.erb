@@ -70,6 +70,35 @@
 
 <div class="details-card">
   <h2>Cases (<%= @court_cases.count %>)</h2>
+
+    <!-- Pagination Controls -->
+    <div class="pagination-controls">
+      <div class="pagination-buttons">
+        <% if @page > 1 %>
+          <%= link_to "← Previous", court_path(@court['court_id'], page: @page - 1), class: "btn btn-primary" %>
+        <% else %>
+          <span class="btn btn-secondary disabled">← Previous</span>
+        <% end %>
+        
+        <span class="page-indicator">Page <%= @page %></span>
+        
+        <% if @total_cases > @page * @per_page %>
+          <%= link_to "Next →", court_path(@court['court_id'], page: @page + 1), class: "btn btn-primary" %>
+        <% else %>
+          <span class="btn btn-secondary disabled">Next →</span>
+        <% end %>
+      </div>
+    </div>
+  <!-- Pagination Info -->
+  <% if @total_cases > 0 %>
+    <div class="pagination-info">
+      <p>
+        Showing <%= (@page - 1) * @per_page + 1 %> - <%= [@page * @per_page, @total_cases].min %> 
+        of <strong><%= @total_cases %></strong> cases
+      </p>
+    </div>
+  <% end %>
+
   <% if @court_cases.any? %>
     <table class="data-table">
       <thead>
@@ -124,6 +153,27 @@
         <% end %>
       </tbody>
     </table>
+    <!-- Pagination Controls -->
+    <div class="pagination-controls">
+      <div class="pagination-buttons">
+        <% if @page > 1 %>
+          <%= link_to "← Previous", court_path(@court['court_id'], page: @page - 1), class: "btn btn-primary" %>
+        <% else %>
+          <span class="btn btn-secondary disabled">← Previous</span>
+        <% end %>
+        
+        <span class="page-indicator">Page <%= @page %></span>
+        
+        <% if @total_cases > @page * @per_page %>
+          <%= link_to "Next →", court_path(@court['court_id'], page: @page + 1), class: "btn btn-primary" %>
+        <% else %>
+          <span class="btn btn-secondary disabled">Next →</span>
+        <% end %>
+      </div>
+        <div class="per-page-selector">
+          <span>Records per page: <%= @per_page %></span>
+        </div>
+    </div>
   <% else %>
     <p class="empty-state">No cases found for this court.</p>
   <% end %>
@@ -182,5 +232,63 @@ code {
 
 .btn-success:hover {
   background: #218838;
+}
+
+.pagination-info {
+  background: #f8f9fa;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  border-radius: 4px;
+  border-left: 4px solid #007bff;
+}
+
+.pagination-info p {
+  margin: 0;
+  color: #495057;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.pagination-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 2rem;
+  padding: 1rem;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.pagination-buttons {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+.page-indicator {
+  padding: 0.5rem 1rem;
+  background: #e9ecef;
+  border-radius: 4px;
+  font-weight: 600;
+  color: #495057;
+}
+
+.per-page-selector {
+  color: #6c757d;
+  font-size: 0.9rem;
+}
+
+.btn.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.text-center {
+  text-align: center;
+  padding: 2rem;
+  color: #6c757d;
+  font-style: italic;
 }
 </style>

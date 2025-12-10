@@ -251,7 +251,6 @@
   cursor: pointer;
 }
 
-/* Modal Styles */
 .modal {
   position: fixed;
   top: 0;
@@ -349,7 +348,6 @@
   margin-bottom: 1rem;
 }
 
-/* Search Results */
 .search-results-dropdown {
   position: absolute;
   top: 100%;
@@ -489,3 +487,199 @@
   color: #764ba2;
 }
 </style>
+
+# <script>
+# (function() {
+#   'use strict';
+  
+#   function initializeCourtCaseModals() {
+#     console.log('Initializing court case modals...');
+    
+#     // Get all modal trigger buttons
+#     const modalButtons = document.querySelectorAll('[data-modal]');
+    
+#     if (modalButtons.length === 0) {
+#       console.warn('No modal buttons found');
+#       return;
+#     }
+    
+#     console.log(`Found ${modalButtons.length} modal buttons`);
+
+#     // Handle each modal button
+#     modalButtons.forEach(button => {
+#       button.addEventListener('click', function(e) {
+#         e.preventDefault();
+#         const modalType = this.dataset.modal;
+#         const modal = document.getElementById(`${modalType}-modal`);
+        
+#         console.log(`Opening modal: ${modalType}`);
+        
+#         if (modal) {
+#           modal.classList.remove('modal-hidden');
+#           modal.classList.add('modal-visible');
+#         } else {
+#           console.error(`Modal not found: ${modalType}-modal`);
+#         }
+#       });
+#     });
+
+#     // Get all modals
+#     const modals = document.querySelectorAll('.modal');
+#     console.log(`Found ${modals.length} modals`);
+    
+#     modals.forEach(modal => {
+#       // Close button
+#       const closeBtn = modal.querySelector('.modal-close');
+#       if (closeBtn) {
+#         closeBtn.addEventListener('click', function() {
+#           modal.classList.remove('modal-visible');
+#           modal.classList.add('modal-hidden');
+#         });
+#       }
+      
+#       // Cancel button
+#       const cancelBtn = modal.querySelector('.modal-cancel');
+#       if (cancelBtn) {
+#         cancelBtn.addEventListener('click', function() {
+#           modal.classList.remove('modal-visible');
+#           modal.classList.add('modal-hidden');
+#         });
+#       }
+      
+#       // Click outside to close
+#       modal.addEventListener('click', function(e) {
+#         if (e.target === modal) {
+#           modal.classList.remove('modal-visible');
+#           modal.classList.add('modal-hidden');
+#         }
+#       });
+#     });
+
+#     // Initialize search function
+#     initializeParticipantSearch();
+    
+#     console.log('Court case modals initialized successfully');
+#   }
+
+#   // Person search for participant modal
+#   function initializeParticipantSearch() {
+#     const searchInput = document.getElementById('participant-person-search');
+#     const searchResults = document.getElementById('participant-search-results');
+#     const personIdField = document.getElementById('participant-person-id');
+#     const selectedDisplay = document.getElementById('participant-selected-display');
+#     const selectedNameSpan = document.getElementById('participant-selected-name');
+#     const clearBtn = document.getElementById('participant-clear-selection');
+
+#     if (!searchInput) return;
+
+#     let searchTimeout;
+
+#     searchInput.addEventListener('input', function() {
+#       clearTimeout(searchTimeout);
+#       const query = this.value.trim();
+
+#       if (query.length < 2) {
+#         searchResults.style.display = 'none';
+#         return;
+#       }
+
+#       searchTimeout = setTimeout(() => {
+#         fetch(`/people/search?q=${encodeURIComponent(query)}`)
+#           .then(response => response.json())
+#           .then(data => {
+#             if (data.length === 0) {
+#               searchResults.innerHTML = '<div class="search-info">No results found</div>';
+#               searchResults.style.display = 'block';
+#               return;
+#             }
+
+#             let html = '<div class="search-info">Click a person to select</div>';
+#             html += '<div class="table-wrapper"><table class="search-results-table"><thead><tr>';
+#             html += '<th>Name</th><th>Status</th><th>Age</th><th>Location</th>';
+#             html += '</tr></thead><tbody>';
+
+#             data.forEach(person => {
+#               const fullName = [person.title, person.first_name, person.middle_name, person.last_name, person.suffix]
+#                 .filter(x => x && x !== 'UNKNOWN' && x !== 'NA').join(' ');
+              
+#               const age = person.age || 'Unknown';
+#               const status = person.deceased ? 'Deceased' : 'Living';
+#               const statusClass = person.deceased ? 'status-deceased' : 'status-living';
+              
+#               const location = [person.city, person.state]
+#                 .filter(x => x && x !== 'UNKNOWN').join(', ') || 'Unknown';
+
+#               html += `<tr class="search-result-row" data-person-id="${person.person_id}" data-person-name="${fullName}">`;
+#               html += `<td>${fullName}</td>`;
+#               html += `<td><span class="result-status ${statusClass}">${status}</span></td>`;
+#               html += `<td>${age}</td>`;
+#               html += `<td>${location}</td>`;
+#               html += `</tr>`;
+#             });
+
+#             html += '</tbody></table></div>';
+#             searchResults.innerHTML = html;
+#             searchResults.style.display = 'block';
+
+#             // Attach click handlers to rows
+#             document.querySelectorAll('#participant-search-results .search-result-row').forEach(row => {
+#               row.addEventListener('click', function() {
+#                 const personId = this.dataset.personId;
+#                 const personName = this.dataset.personName;
+                
+#                 personIdField.value = personId;
+#                 selectedNameSpan.textContent = personName;
+#                 selectedDisplay.style.display = 'flex';
+#                 searchResults.style.display = 'none';
+#                 searchInput.value = '';
+#               });
+#             });
+#           })
+#           .catch(error => {
+#             console.error('Search error:', error);
+#             searchResults.innerHTML = '<div class="search-error">Error performing search</div>';
+#             searchResults.style.display = 'block';
+#           });
+#       }, 300);
+#     });
+
+#     if (clearBtn) {
+#       clearBtn.addEventListener('click', function() {
+#         personIdField.value = '';
+#         selectedDisplay.style.display = 'none';
+#         searchInput.value = '';
+#       });
+#     }
+#   }
+  
+#   // Initialize with a slight delay to ensure DOM is ready
+#   function safeInitialize() {
+#     // Check if modals exist
+#     const participantModal = document.getElementById('participant-modal');
+#     if (!participantModal) {
+#       console.log('Modals not yet in DOM, retrying...');
+#       setTimeout(safeInitialize, 50);
+#       return;
+#     }
+#     initializeCourtCaseModals();
+#   }
+  
+#   // Initialize on DOM ready
+#   if (document.readyState === 'loading') {
+#     document.addEventListener('DOMContentLoaded', safeInitialize);
+#   } else {
+#     // Use setTimeout to ensure partial is fully rendered
+#     setTimeout(safeInitialize, 0);
+#   }
+  
+#   // Handle Turbo page loads
+#   document.addEventListener('turbo:load', function() {
+#     setTimeout(safeInitialize, 0);
+#   });
+  
+#   document.addEventListener('turbolinks:load', function() {
+#     setTimeout(safeInitialize, 0);
+#   });
+  
+# })();
+# </script>

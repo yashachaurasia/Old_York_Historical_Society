@@ -24,7 +24,7 @@ class CourtService < ApplicationService
 
     if filters[:court_code].present?
       sql += " AND c.court_code LIKE :court_code"
-      params[:court_code] = "%#{filters[:court_code]}%"   # <-- partial match
+      params[:court_code] = "%#{filters[:court_code]}%"
     end
 
     if filters[:active].present?
@@ -67,7 +67,6 @@ class CourtService < ApplicationService
     end
     
     court
-
   end
 
   def self.create(attributes)
@@ -129,8 +128,8 @@ class CourtService < ApplicationService
     sql = "UPDATE court SET active = TRUE WHERE court_id = :court_id"
     execute_command(sql, { court_id: court_id })
   end
-
-  def self.get_cases(court_id)
+  
+  def self.get_cases(court_id, limit: nil, offset: nil)
     sql = <<-SQL
       SELECT cc.*
       FROM courtCase cc
@@ -138,7 +137,20 @@ class CourtService < ApplicationService
       ORDER BY cc.case_created_date DESC
     SQL
 
+    # Add pagination if provided
+    if limit
+      sql += " LIMIT #{limit.to_i}"
+      sql += " OFFSET #{offset.to_i}" if offset
+    end
+
     execute_query(sql, { court_id: court_id })
+  end
+
+  # REMOVED DUPLICATE - kept only one version
+  def self.count_cases_for_court(court_id)
+    sql = "SELECT COUNT(*) as count FROM courtCase WHERE court_id = :court_id"
+    result = execute_query(sql, { court_id: court_id })
+    result.first['count'].to_i
   end
 
   # Get only active courts
@@ -158,14 +170,40 @@ class CourtService < ApplicationService
 
   def self.get_case_summary(case_id)
     sql = <<-SQL
-      SELECT *
-      FROM case_summary
-      WHERE case_id = :case_id
-      LIMIT 1
+    SELECT *
+    FROM case_summary
+    WHERE case_id = :case_id
+    LIMIT 1
     SQL
-
+  
     result = execute_query(sql, { case_id: case_id })
     result.first
+  end
+  
+  def self.get_cases_with_summary(court_id, limit: nil, offset: nil)
+    sql = <<-SQL
+      SELECT 
+        cc.case_id,
+        cc.case_created_date,
+        cc.case_updated_date,
+        cc.court_fees,
+        cs.description,
+        cs.verdict_name,
+        cs.punishment_description,
+        cs.fine_amount
+      FROM courtCase cc
+      LEFT JOIN case_summary cs ON cc.case_id = cs.case_id
+      WHERE cc.court_id = :court_id
+      ORDER BY cc.case_created_date DESC
+    SQL
+
+    # Add pagination if provided
+    if limit
+      sql += " LIMIT #{limit.to_i}"
+      sql += " OFFSET #{offset.to_i}" if offset
+    end
+
+    execute_query(sql, { court_id: court_id })
   end
 
   def self.count_all(filters = {})

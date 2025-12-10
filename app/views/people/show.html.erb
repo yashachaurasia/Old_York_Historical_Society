@@ -318,6 +318,142 @@
   <% end %>
 </div>
 
+<script>
+
+function initializeRelationshipModal() {
+  const modal = document.getElementById('relationship-modal');
+  const addBtn = document.getElementById('add-relationship-btn');
+  const closeBtn = modal?.querySelector('.modal-close');
+  const cancelBtn = modal?.querySelector('.modal-cancel');
+  const searchInput = document.getElementById('person-search');
+  const searchResults = document.getElementById('search-results');
+  const relatedToField = document.getElementById('related-to-field');
+  const selectedDisplay = document.getElementById('selected-person-display');
+  const selectedNameSpan = document.getElementById('selected-person-name');
+  const clearBtn = document.getElementById('clear-selection');
+
+  if (!addBtn || !modal) return; 
+
+  let searchTimeout;
+
+  addBtn.addEventListener('click', function() {
+    modal.style.display = 'flex';
+    searchInput.value = '';
+    searchResults.innerHTML = '';
+    searchResults.style.display = 'none';
+    relatedToField.value = '';
+    selectedDisplay.style.display = 'none';
+  });
+
+  // Close modal handlers
+  function closeModal() {
+    modal.style.display = 'none';
+  }
+
+  closeBtn?.addEventListener('click', closeModal);
+  cancelBtn?.addEventListener('click', closeModal);
+  
+  modal.addEventListener('click', function(e) {
+    if (e.target === modal) closeModal();
+  });
+
+  // Search functionality
+  searchInput?.addEventListener('input', function() {
+    clearTimeout(searchTimeout);
+    const query = this.value.trim();
+
+    if (query.length < 2) {
+      searchResults.style.display = 'none';
+      return;
+    }
+
+    searchTimeout = setTimeout(() => {
+      fetch(`/people/search?q=${encodeURIComponent(query)}`)
+        .then(response => response.json())
+        .then(data => {
+          if (data.length === 0) {
+            searchResults.innerHTML = '<div class="search-info">No results found</div>';
+            searchResults.style.display = 'block';
+            return;
+          }
+
+          let html = '<div class="search-info">Click a person to select</div>';
+          html += '<div class="table-wrapper"><table class="search-results-table"><thead><tr>';
+          html += '<th>Name</th><th>Status</th><th>Age</th><th>Location</th><th>Cases</th>';
+          html += '</tr></thead><tbody>';
+
+          data.forEach(person => {
+            const fullName = [person.title, person.first_name, person.middle_name, person.last_name, person.suffix]
+              .filter(x => x && x !== 'UNKNOWN' && x !== 'NA').join(' ');
+            
+            const age = person.age || 'Unknown';
+            const dob = person.date_of_birth || 'Unknown';
+            const status = person.deceased ? 'Deceased' : 'Living';
+            const statusClass = person.deceased ? 'status-deceased' : 'status-living';
+            
+            const location = [person.city, person.state]
+              .filter(x => x && x !== 'UNKNOWN').join(', ') || 'Unknown';
+
+            html += `<tr class="search-result-row" data-person-id="${person.person_id}" data-person-name="${fullName}">`;
+            html += `<td class="name-cell"><span class="person-name">${fullName}</span>`;
+            if (person.alias && person.alias !== 'NA' && person.alias !== 'UNKNOWN') {
+              html += `<span class="alias-text">aka ${person.alias}</span>`;
+            }
+            html += `</td>`;
+            html += `<td class="status-cell"><span class="result-status ${statusClass}">${status}</span></td>`;
+            html += `<td class="age-cell"><strong>${age} years</strong><span class="date-info">Born: ${dob}</span></td>`;
+            html += `<td class="location-cell">${location}</td>`;
+            html += `<td class="cases-cell"><span class="case-summary"><strong>${person.total_cases || 0}</strong> total cases</span>`;
+            html += `<span class="case-detail">Defendant: ${person.defendant_cases || 0}</span></td>`;
+            html += `</tr>`;
+          });
+
+          html += '</tbody></table></div>';
+          searchResults.innerHTML = html;
+          searchResults.style.display = 'block';
+
+          // Attach click handlers to rows
+          document.querySelectorAll('.search-result-row').forEach(row => {
+            row.addEventListener('click', function() {
+              const personId = this.dataset.personId;
+              const personName = this.dataset.personName;
+              
+              relatedToField.value = personId;
+              selectedNameSpan.textContent = personName;
+              selectedDisplay.style.display = 'flex';
+              searchResults.style.display = 'none';
+              searchInput.value = '';
+            });
+          });
+        })
+        .catch(error => {
+          console.error('Search error:', error);
+          searchResults.innerHTML = '<div class="search-error">Error performing search</div>';
+          searchResults.style.display = 'block';
+        });
+    }, 300);
+  });
+
+  // Clear selection
+  clearBtn?.addEventListener('click', function() {
+    relatedToField.value = '';
+    selectedDisplay.style.display = 'none';
+    searchInput.value = '';
+  });
+}
+
+// Run on initial page load
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initializeRelationshipModal);
+} else {
+  initializeRelationshipModal();
+}
+
+// Run on Turbo page transitions (if using Turbo/Turbolinks)
+document.addEventListener('turbo:load', initializeRelationshipModal);
+document.addEventListener('turbolinks:load', initializeRelationshipModal);
+</script>
+
 <style>
 .section-header {
   display: flex;
@@ -333,7 +469,6 @@
   font-style: italic;
 }
 
-/* Modal Styles */
 .modal {
   position: fixed;
   top: 0;
@@ -416,7 +551,6 @@
   margin-bottom: 1.5rem;
 }
 
-/* Search Results Table */
 .search-results-dropdown {
   position: absolute;
   top: 100%;
@@ -645,7 +779,6 @@
   display: block;
 }
 
-/* Scrollbar for table wrapper */
 .table-wrapper::-webkit-scrollbar {
   width: 10px;
 }
@@ -790,12 +923,10 @@
   color: #495057;
 }
 
-/* Defendant summary – accusation types collapse/expand */
 .accusations-details {
   max-width: 360px;
 }
 
-/* Make summary look nice and clickable */
 .accusations-details summary {
   list-style: none;
   cursor: pointer;
@@ -808,7 +939,7 @@
   display: none;
 }
 
-/* Label text under the badge: Show more / Show less */
+
 .accusations-details .show-more-label::before {
   content: 'Show more';
   color: #3498db;
@@ -820,12 +951,10 @@
   content: 'Show less';
 }
 
-/* Full text container spacing */
 .accusations-full {
   margin-top: 0.35rem;
 }
 
-/* Make long badges wrap nicely */
 .badge-long-text {
   max-width: 360px;
   white-space: normal;

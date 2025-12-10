@@ -75,14 +75,25 @@ class CourtsController < ApplicationController
   def show
     authorize Court
 
-    # Basic case list for this court
-    @court_cases = CourtService.get_cases(@court['court_id'])
+    # Pagination setup
+    page = params[:page].to_i
+    page = 1 if page < 1
+    per_page = 20  # Show 20 cases per page
+    offset = (page - 1) * per_page
 
-    # Enrich each case with summary info from case_summary view
+    # Get paginated cases
+    @court_cases = CourtService.get_cases(@court['court_id'], limit: per_page, offset: offset)
+
+    # Enrich each case with summary (now only 20 queries instead of 500!)
     @court_cases.each do |case_row|
       summary = CourtService.get_case_summary(case_row['case_id'])
       case_row.merge!(summary) if summary.present?
     end
+
+    # Get total count for pagination
+    @total_cases = CourtService.count_cases_for_court(@court['court_id'])
+    @page = page
+    @per_page = per_page
   end
 
   def new

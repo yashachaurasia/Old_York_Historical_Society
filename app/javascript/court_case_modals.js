@@ -1,7 +1,7 @@
 // app/assets/javascripts/court_case_modals.js
 // Manages modals for adding participants, accusations, citations, and judgements
 
-document.addEventListener('DOMContentLoaded', function() {
+function initializeCourtCaseModals() {
   console.log('⚖️ Court case modals script loaded');
   
   // CRITICAL: Hide all modals on page load
@@ -106,7 +106,7 @@ document.addEventListener('DOMContentLoaded', function() {
   setupPersonSearch();
   
   console.log('✅ Court case modals ready');
-});
+}
 
 // Person search functionality for participant modal
 function setupPersonSearch() {
@@ -312,3 +312,40 @@ function setupPersonSearch() {
     });
   }
 }
+
+// Initialize with retry logic (max 10 attempts)
+let initAttempts = 0;
+const MAX_ATTEMPTS = 10;
+
+function safeInitialize() {
+  initAttempts++;
+  
+  // Check if modals exist
+  const participantModal = document.getElementById('participant-modal');
+  if (!participantModal) {
+    if (initAttempts < MAX_ATTEMPTS) {
+      console.log(`⏳ Modals not yet in DOM, retrying in 50ms... (attempt ${initAttempts}/${MAX_ATTEMPTS})`);
+      setTimeout(safeInitialize, 50);
+    } else {
+      console.log('ℹ️ Court case modals not found (user may not have access or wrong page)');
+    }
+    return;
+  }
+  initializeCourtCaseModals();
+}
+
+// Initialize on DOM ready
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', safeInitialize);
+} else {
+  setTimeout(safeInitialize, 0);
+}
+
+// Handle Turbo page loads
+document.addEventListener('turbo:load', function() {
+  setTimeout(safeInitialize, 0);
+});
+
+document.addEventListener('turbolinks:load', function() {
+  setTimeout(safeInitialize, 0);
+});

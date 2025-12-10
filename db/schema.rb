@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2025_12_02_233923) do
+ActiveRecord::Schema[7.2].define(version: 2025_12_09_035842) do
   create_table "accusation", primary_key: "accusation_code", id: { type: :string, limit: 100 }, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.text "description", null: false
     t.boolean "active", default: true, null: false
@@ -71,7 +71,6 @@ ActiveRecord::Schema[7.2].define(version: 2025_12_02_233923) do
     t.decimal "fine_amount", precision: 10, scale: 2, default: "0.0"
     t.decimal "bond_paid", precision: 10, scale: 2, default: "0.0"
     t.decimal "paid_to_complainant", precision: 10, scale: 2, default: "0.0"
-    t.integer "Temp Case"
     t.index ["is_final", "judgement_date"], name: "idx_judgement_final"
     t.index ["punishment_code"], name: "idx_judgement_punishment"
     t.index ["verdict_code", "judgement_date"], name: "idx_judgement_verdict"

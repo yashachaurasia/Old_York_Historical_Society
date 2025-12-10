@@ -1,13 +1,13 @@
 // app/assets/javascripts/relationship_modal.js
 // Enhanced relationship search with detailed results
 
-document.addEventListener('DOMContentLoaded', function() {
+function initializeRelationshipModal() {
   console.log('🚀 Loading relationship modal script...');
   
   const modal = document.getElementById('relationship-modal');
   const addBtn = document.getElementById('add-relationship-btn');
   
-  // Exit early if modal doesn't exist (non-admin users)
+  // Exit early if modal doesn't exist (non-admin users or wrong page)
   if (!modal) {
     console.log('ℹ️ Relationship modal not available (user may not be admin)');
     return;
@@ -23,8 +23,8 @@ document.addEventListener('DOMContentLoaded', function() {
     return;
   }
   
-  const closeBtn = document.querySelector('.modal-close');
-  const cancelBtn = document.querySelector('.modal-cancel');
+  const closeBtn = modal.querySelector('.modal-close');
+  const cancelBtn = modal.querySelector('.modal-cancel');
   const searchInput = document.getElementById('person-search');
   const searchResults = document.getElementById('search-results');
   const relatedToField = document.getElementById('related-to-field');
@@ -69,34 +69,30 @@ document.addEventListener('DOMContentLoaded', function() {
   }
   
   // Open modal
-  if (addBtn) {
-    console.log('✅ Add button found');
-    addBtn.addEventListener('click', function(e) {
-      e.preventDefault();
-      currentPersonId = getPersonId();
-      console.log('🔓 Attempting to open modal for person:', currentPersonId);
-      
-      if (!currentPersonId) {
-        alert('Error: Cannot determine person ID. Please refresh the page.');
-        console.error('Cannot find person ID from URL or button data');
-        return;
-      }
-      
-      // Show modal using class toggle
-      modal.classList.remove('modal-hidden');
-      modal.classList.add('modal-visible');
-      modal.style.display = 'flex';
-      
-      console.log('✅ Modal opened');
-      
-      // Focus search input after a brief delay
-      setTimeout(() => {
-        if (searchInput) searchInput.focus();
-      }, 100);
-    });
-  } else {
-    console.warn('⚠️ Add relationship button not found');
-  }
+  console.log('✅ Add button found');
+  addBtn.addEventListener('click', function(e) {
+    e.preventDefault();
+    currentPersonId = getPersonId();
+    console.log('🔓 Attempting to open modal for person:', currentPersonId);
+    
+    if (!currentPersonId) {
+      alert('Error: Cannot determine person ID. Please refresh the page.');
+      console.error('Cannot find person ID from URL or button data');
+      return;
+    }
+    
+    // Show modal using class toggle
+    modal.classList.remove('modal-hidden');
+    modal.classList.add('modal-visible');
+    modal.style.display = 'flex';
+    
+    console.log('✅ Modal opened');
+    
+    // Focus search input after a brief delay
+    setTimeout(() => {
+      if (searchInput) searchInput.focus();
+    }, 100);
+  });
   
   // Close modal
   function closeModal() {
@@ -139,11 +135,9 @@ document.addEventListener('DOMContentLoaded', function() {
   if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
   
   // Close on outside click
-  if (modal) {
-    modal.addEventListener('click', function(e) {
-      if (e.target === modal) closeModal();
-    });
-  }
+  modal.addEventListener('click', function(e) {
+    if (e.target === modal) closeModal();
+  });
   
   // Keyboard ESC to close
   document.addEventListener('keydown', function(e) {
@@ -195,14 +189,11 @@ document.addEventListener('DOMContentLoaded', function() {
     fetch(url)
       .then(response => {
         console.log('📡 Response status:', response.status);
-        console.log('📡 Response headers:', response.headers);
         
-        // Try to get response text first to see what's being returned
         return response.text().then(text => {
-          console.log('📄 Raw response:', text);
+          console.log('📄 Raw response:', text.substring(0, 200));
           
           if (!response.ok) {
-            // Try to parse as JSON to get error details
             try {
               const errorData = JSON.parse(text);
               throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
@@ -211,13 +202,11 @@ document.addEventListener('DOMContentLoaded', function() {
             }
           }
           
-          // Parse successful response
           return JSON.parse(text);
         });
       })
       .then(data => {
         console.log('✅ Search response:', data);
-        console.log('📦 First result:', data.results[0]);
         
         if (data.success) {
           if (data.results && data.results.length > 0) {
@@ -240,7 +229,6 @@ document.addEventListener('DOMContentLoaded', function() {
   // Display results in table format
   function displayResults(results) {
     console.log('📋 Displaying', results.length, 'results');
-    console.log('📦 Sample result data:', results[0]); // See what fields we have
     
     let html = `<div class="search-info">✓ Found ${results.length} available person(s) - Click to select</div>`;
     
@@ -405,4 +393,15 @@ document.addEventListener('DOMContentLoaded', function() {
   }
   
   console.log('✅ Relationship modal script fully loaded');
-});
+}
+
+// Initialize on DOM ready
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initializeRelationshipModal);
+} else {
+  initializeRelationshipModal();
+}
+
+// Handle Turbo page loads
+document.addEventListener('turbo:load', initializeRelationshipModal);
+document.addEventListener('turbolinks:load', initializeRelationshipModal);

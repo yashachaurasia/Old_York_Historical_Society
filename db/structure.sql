@@ -194,7 +194,6 @@ CREATE TABLE `judgement` (
   `fine_amount` decimal(10,2) DEFAULT 0.00 CHECK (`fine_amount` >= 0),
   `bond_paid` decimal(10,2) DEFAULT 0.00 CHECK (`bond_paid` >= 0),
   `paid_to_complainant` decimal(10,2) DEFAULT 0.00 CHECK (`paid_to_complainant` >= 0),
-  `Temp Case` int(11) DEFAULT NULL,
   PRIMARY KEY (`case_id`),
   KEY `idx_judgement_verdict` (`verdict_code`,`judgement_date`),
   KEY `idx_judgement_punishment` (`punishment_code`),

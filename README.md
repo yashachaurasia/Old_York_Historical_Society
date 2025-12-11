@@ -385,3 +385,9 @@ exit
 - **Pundit Documentation:** https://github.com/varvet/pundit
 
 For project-specific issues, contact the development team.
+
+---
+
+## LICENSE  
+
+This project is licensed under the terms of the MIT License - see the [LICENSE](LICENSE) file for details

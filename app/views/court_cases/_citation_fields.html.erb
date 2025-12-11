@@ -10,7 +10,7 @@
         <%= cf.select :citation_code, 
             options_for_select(citations.map { |c| [c['citation_code'], c['citation_code']] }, citation['citation_code']),
             { prompt: "Select a citation" }, 
-            { class: "form-control", onchange: "updateCitationDescription(this, #{index})" } %>
+            { class: "form-control citation-code-select", data: { index: index } } %>
         <small id="citation-desc-<%= index %>" class="form-text"></small>
       </div>
 
@@ -22,43 +22,43 @@
   <% end %>
 </div>
 
-<!-- ===================================================================== -->
-<!-- JavaScript Helper Functions -->
-<!-- ===================================================================== -->
-<script>
-// Store accusation/citation descriptions for lookup
-const accusationData = <%= raw @accusations.map { |a| { code: a['accusation_code'], desc: a['description'] } }.to_json %>;
-const citationData = <%= raw @citations.map { |c| { code: c['citation_code'], desc: c['description'] } }.to_json %>;
+# <!-- ===================================================================== -->
+# <!-- JavaScript Helper Functions -->
+# <!-- ===================================================================== -->
+# <script>
+# // Store accusation/citation descriptions for lookup
+# const accusationData = <%= raw @accusations.map { |a| { code: a['accusation_code'], desc: a['description'] } }.to_json %>;
+# const citationData = <%= raw @citations.map { |c| { code: c['citation_code'], desc: c['description'] } }.to_json %>;
 
-function updateAccusationDescription(select, index) {
-  const code = select.value;
-  const acc = accusationData.find(a => a.code === code);
-  const descElement = document.getElementById(`accusation-desc-${index}`);
-  if (descElement && acc) {
-    descElement.textContent = acc.desc;
-  }
-}
+# function updateAccusationDescription(select, index) {
+#   const code = select.value;
+#   const acc = accusationData.find(a => a.code === code);
+#   const descElement = document.getElementById(`accusation-desc-${index}`);
+#   if (descElement && acc) {
+#     descElement.textContent = acc.desc;
+#   }
+# }
 
-function updateCitationDescription(select, index) {
-  const code = select.value;
-  const cit = citationData.find(c => c.code === code);
-  const descElement = document.getElementById(`citation-desc-${index}`);
-  if (descElement && cit) {
-    descElement.textContent = cit.desc;
-  }
-}
-</script>
+# function updateCitationDescription(select, index) {
+#   const code = select.value;
+#   const cit = citationData.find(c => c.code === code);
+#   const descElement = document.getElementById(`citation-desc-${index}`);
+#   if (descElement && cit) {
+#     descElement.textContent = cit.desc;
+#   }
+# }
+# </script>
 
-<style>
-.checkbox-label {
-  margin-left: 0.5rem;
-  font-weight: normal;
-}
+# <style>
+# .checkbox-label {
+#   margin-left: 0.5rem;
+#   font-weight: normal;
+# }
 
-.form-text {
-  display: block;
-  margin-top: 0.5rem;
-  color: #6c757d;
-  font-size: 0.875rem;
-}
-</style>
+# .form-text {
+#   display: block;
+#   margin-top: 0.5rem;
+#   color: #6c757d;
+#   font-size: 0.875rem;
+# }
+# </style>

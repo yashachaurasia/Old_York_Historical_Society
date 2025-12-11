@@ -1,3 +1,6 @@
+<% content_for :head do %>
+  <%= javascript_include_tag "research", defer: true %>
+<% end %>
 <div class="page-header">
   <h1>Research &amp; Analytics</h1>
   <p class="text-muted">
@@ -75,7 +78,7 @@
   <div class="card-header-main">
     <h2>📊 Case Volume Over Time</h2>
     <div class="card-header-actions">
-      <%= link_to "Export CSV",research_csv_path_for('case_volume_over_time'), class: "btn btn-small-export" %>
+      <%= link_to "Export CSV", research_csv_path_for('case_volume_over_time'), class: "btn btn-small-export" %>
     </div>
   </div>
 
@@ -88,41 +91,14 @@
   <% else %>
     <!-- Visual Chart -->
     <div class="chart-wrapper">
-      <% 
-        # Prepare data for charting
-        chart_data = @case_volume_over_time.map { |row| [row['year'].to_s, row['case_count'].to_i] }.to_h
-      %>
-      
-      <% if defined?(line_chart) %>
-        <%= line_chart chart_data, 
-            height: "300px",
-            colors: ["#667eea"],
-            library: {
-              scales: {
-                y: { beginAtZero: true, title: { display: true, text: 'Number of Cases' } },
-                x: { title: { display: true, text: 'Year' } }
-              }
-            } %>
-      <% else %>
-        <!-- Fallback: Simple bar chart with CSS -->
-        <div class="simple-chart">
-          <% max_cases = @case_volume_over_time.map { |r| r['case_count'].to_i }.max %>
-          <% @case_volume_over_time.each do |row| %>
-            <div class="chart-bar-item">
-              <span class="chart-year"><%= row['year'] %></span>
-              <div class="chart-bar-wrapper">
-                <div class="chart-bar" style="width: <%= (row['case_count'].to_f / max_cases * 100).round %>%">
-                  <%= row['case_count'] %>
-                </div>
-              </div>
-            </div>
-          <% end %>
-        </div>
-      <% end %>
+      <% chart_data = @case_volume_over_time.map { |row| [row['year'].to_s, row['case_count'].to_i] }.to_h %>
+      <canvas id="caseVolumeChart" 
+              data-chart-data='<%= chart_data.to_json.html_safe %>' 
+              height="300"></canvas>
     </div>
 
     <!-- Data Table -->
-    <table class="data-table" style="margin-top: 2rem;">
+    <table class="data-table table-with-spacing">
       <thead>
         <tr>
           <th>Year</th>
@@ -155,7 +131,7 @@
 <!-- SECTION 2: TOP ACCUSATIONS -->
 <div class="details-card">
   <h2>Top Accusations (by Case Count)</h2>
-    <%= link_to "Export CSV", research_csv_path_for('top_accusations'), class: "btn btn-small-export" %>
+  <%= link_to "Export CSV", research_csv_path_for('top_accusations'), class: "btn btn-small-export" %>
   <p class="text-muted">
     Most common accusation descriptions in the dataset (top 50).
   </p>
@@ -171,15 +147,9 @@
           [label, row['case_count'].to_i]
         end.to_h
       %>
-      <%= bar_chart accusation_chart_data,
-          height: "300px",
-          colors: ["#e74c3c"],
-          library: {
-            indexAxis: 'y',
-            scales: {
-              x: { beginAtZero: true, title: { display: true, text: 'Number of Cases' } }
-            }
-          } %>
+      <canvas id="accusationsChart" 
+              data-chart-data='<%= accusation_chart_data.to_json.html_safe %>' 
+              height="300"></canvas>
     </div>
     
     <table class="data-table">
@@ -215,7 +185,7 @@
 <!-- SECTION 3: VERDICT BREAKDOWN -->
 <div class="details-card">
   <h2>Verdict Outcomes</h2>
-    <%= link_to "Export CSV", research_csv_path_for('verdict_breakdown'), class: "btn btn-small-export" %>
+  <%= link_to "Export CSV", research_csv_path_for('verdict_breakdown'), class: "btn btn-small-export" %>
   <p class="text-muted">
     Distribution of verdicts and categories across all matching cases.
   </p>
@@ -230,14 +200,9 @@
           ["#{row['verdict_name']} (#{row['verdict_category']})", row['case_count'].to_i] 
         }.to_h
       %>
-      <%= pie_chart verdict_chart_data,
-          height: "350px",
-          colors: ["#3498db", "#2ecc71", "#f39c12", "#e74c3c", "#9b59b6", "#1abc9c", "#34495e", "#95a5a6"],
-          library: {
-            plugins: {
-              legend: { position: 'right' }
-            }
-          } %>
+      <canvas id="verdictChart" 
+              data-chart-data='<%= verdict_chart_data.to_json.html_safe %>' 
+              height="350"></canvas>
     </div>
     
     <table class="data-table">
@@ -275,7 +240,7 @@
 <!-- SECTION 4: SENTENCING STATS BY ACCUSATION -->
 <div class="details-card">
   <h2>Sentencing &amp; Fines by Accusation</h2>
-    <%= link_to "Export CSV",research_csv_path_for('sentencing_by_accusation'), class: "btn btn-small-export" %>
+  <%= link_to "Export CSV", research_csv_path_for('sentencing_by_accusation'), class: "btn btn-small-export" %>
   <p class="text-muted">
     Average and total fines / complainant payments per accusation
     (only accusations appearing in ≥ 5 cases).
@@ -292,14 +257,9 @@
           [code.truncate(30), row['avg_fine'].to_f.round(2)]
         end.to_h
       %>
-      <%= column_chart fine_chart_data,
-          height: "300px",
-          colors: ["#f39c12"],
-          library: {
-            scales: {
-              y: { beginAtZero: true, title: { display: true, text: 'Average Fine (£/s/d)' } }
-            }
-          } %>
+      <canvas id="sentencingChart" 
+              data-chart-data='<%= fine_chart_data.to_json.html_safe %>' 
+              height="300"></canvas>
     </div>
     
     <table class="data-table">
@@ -333,11 +293,10 @@
   <% end %>
 </div>
 
-
 <!-- SECTION 5: REPEAT DEFENDANTS -->
 <div class="details-card">
   <h2>Repeat Defendants (Appearing in ≥ 2 Cases)</h2>
-    <%= link_to "Export CSV", research_csv_path_for('repeat_defendants'), class: "btn btn-small-export" %>
+  <%= link_to "Export CSV", research_csv_path_for('repeat_defendants'), class: "btn btn-small-export" %>
   <p class="text-muted">
     People who appear as defendants in multiple cases within the selected filters.
   </p>
@@ -352,15 +311,9 @@
           [row['full_name'], row['defendant_case_count'].to_i] 
         }.to_h
       %>
-      <%= bar_chart repeat_chart_data,
-          height: "300px",
-          colors: ["#e74c3c"],
-          library: {
-            indexAxis: 'y',
-            scales: {
-              x: { beginAtZero: true, title: { display: true, text: 'Number of Cases as Defendant' } }
-            }
-          } %>
+      <canvas id="repeatDefendantsChart" 
+              data-chart-data='<%= repeat_chart_data.to_json.html_safe %>' 
+              height="300"></canvas>
     </div>
     
     <table class="data-table">
@@ -404,7 +357,7 @@
 <!-- SECTION 6: COURT WORKLOAD -->
 <div class="details-card">
   <h2>Court Workload</h2>
-    <%= link_to "Export CSV", research_csv_path_for('court_workload'), class: "btn btn-small-export" %>
+  <%= link_to "Export CSV", research_csv_path_for('court_workload'), class: "btn btn-small-export" %>
   <p class="text-muted">
     Which courts are seeing the most cases within the selected filters.
   </p>
@@ -419,14 +372,9 @@
           ["ID: #{row['court_id']}", row['case_count'].to_i] 
         }.to_h
       %>
-      <%= column_chart court_chart_data,
-          height: "300px",
-          colors: ["#9b59b6"],
-          library: {
-            scales: {
-              y: { beginAtZero: true, title: { display: true, text: 'Number of Cases' } }
-            }
-          } %>
+      <canvas id="courtWorkloadChart" 
+              data-chart-data='<%= court_chart_data.to_json.html_safe %>' 
+              height="300"></canvas>
     </div>
     
     <table class="data-table">
@@ -474,92 +422,3 @@
     </table>
   <% end %>
 </div>
-
-<style>
-.filter-form {
-  margin-bottom: 1rem;
-}
-
-.filter-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 1rem 1.5rem;
-}
-
-.filter-group label {
-  display: block;
-  font-weight: 600;
-  margin-bottom: 0.25rem;
-}
-
-.filter-actions {
-  margin-top: 1rem;
-  display: flex;
-  gap: 0.75rem;
-}
-
-.empty-state {
-  padding: 2rem;
-  text-align: center;
-  color: #6c757d;
-  font-style: italic;
-}
-
-.card-header-main {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 1rem;
-}
-
-.card-header-main h2 {
-  margin: 0;
-}
-
-.chart-wrapper {
-  margin: 2rem 0;
-  padding: 1rem;
-  background: #f8f9fa;
-  border-radius: 8px;
-}
-
-.simple-chart {
-  padding: 1rem;
-}
-
-.chart-bar-item {
-  display: flex;
-  align-items: center;
-  margin-bottom: 0.75rem;
-  gap: 1rem;
-}
-
-.chart-year {
-  font-weight: 600;
-  min-width: 60px;
-  color: #2c3e50;
-}
-
-.chart-bar-wrapper {
-  flex: 1;
-  background: #e9ecef;
-  border-radius: 4px;
-  overflow: hidden;
-}
-
-.chart-bar {
-  background: linear-gradient(90deg, #667eea, #764ba2);
-  color: white;
-  padding: 0.5rem;
-  text-align: right;
-  font-weight: bold;
-  min-width: 40px;
-  transition: width 0.3s ease;
-}
-
-.total-row {
-  border-top: 2px solid #2c3e50;
-  background: #f8f9fa;
-  font-weight: bold;
-}
-</style>

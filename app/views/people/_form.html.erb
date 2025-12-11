@@ -1,3 +1,6 @@
+<% content_for :head do %>
+  <%= javascript_include_tag "person_form", defer: true %>
+<% end %>
 <%= form_with(url: person['person_id'] ? person_path(person['person_id']) : people_path, 
               method: person['person_id'] ? :patch : :post,
               scope: :person,
@@ -160,100 +163,3 @@
     <strong>Note:</strong> After creating the person, you'll be able to add relationships on the person's detail page.
   </div>
 <% end %>
-
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-  // Auto-calculate age from date_of_birth
-  const dobInput = document.getElementById('person_date_of_birth');
-  const ageInput = document.getElementById('person_age');
-
-  function calculateAgeFromDob(dobStr) {
-    if (!dobStr) return '';
-    const dob = new Date(dobStr);
-    if (isNaN(dob)) return '';
-
-    const today = new Date();
-    let age = today.getFullYear() - dob.getFullYear();
-    const monthDiff = today.getMonth() - dob.getMonth();
-    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
-      age--;
-    }
-    if (age < 0 || age > 150) return '';
-    return age;
-  }
-
-  if (dobInput && ageInput) {
-    const updateAge = () => {
-      const age = calculateAgeFromDob(dobInput.value);
-      ageInput.value = age === '' ? '' : age;
-    };
-
-    dobInput.addEventListener('change', updateAge);
-    dobInput.addEventListener('blur', updateAge);
-
-    if (dobInput.value && !ageInput.value) {
-      updateAge();
-    }
-  }
-});
-</script>
-
-<style>
-.form-section {
-  margin-bottom: 2rem;
-  padding-bottom: 2rem;
-  border-bottom: 1px solid #e9ecef;
-}
-
-.form-section:last-of-type {
-  border-bottom: none;
-}
-
-.form-section h3 {
-  margin-bottom: 1.5rem;
-  color: #2c3e50;
-  font-size: 1.25rem;
-}
-
-.required {
-  color: #dc3545;
-  font-weight: bold;
-}
-
-.checkbox-wrapper {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem;
-  background: #f8f9fa;
-  border-radius: 4px;
-}
-
-.checkbox-label {
-  font-weight: normal;
-  color: #495057;
-  margin: 0;
-}
-
-.form-checkbox {
-  width: 20px;
-  height: 20px;
-  cursor: pointer;
-}
-
-.form-text {
-  display: block;
-  margin-top: 0.5rem;
-  font-size: 0.875rem;
-  color: #6c757d;
-}
-
-.info-message {
-  margin-top: 2rem;
-  padding: 1rem;
-  background: #d1ecf1;
-  border: 1px solid #bee5eb;
-  border-radius: 4px;
-  color: #0c5460;
-}
-</style>

@@ -8,6 +8,8 @@
     <%= javascript_importmap_tags %>
     <%= javascript_include_tag 'relationship_modal', defer: true %>
     <%= javascript_include_tag 'court_case_modals', defer: true %>
+    <%= yield :head %>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   </head>
 
   <body>
@@ -16,7 +18,7 @@
       <div class="nav-brand">
         <%= link_to(
               user_signed_in? ?
-                (current_user.admin? ? admin_dashboard_path : research_path) :
+                (current_user.admin? ? admin_dashboard_path : court_cases_path) :
                 root_path,
               class: "brand-link"
             ) do %>

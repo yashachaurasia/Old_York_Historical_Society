@@ -10,7 +10,7 @@
         <%= af.select :accusation_code, 
             options_for_select(accusations.map { |a| [a['accusation_code'], a['accusation_code']] }, accusation['accusation_code']),
             { prompt: "Select an accusation" }, 
-            { class: "form-control", onchange: "updateAccusationDescription(this, #{index})" } %>
+            { class: "form-control accusation-code-select", data: { index: index } } %>
         <small id="accusation-desc-<%= index %>" class="form-text"></small>
       </div>
 

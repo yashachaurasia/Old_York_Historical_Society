@@ -9,7 +9,7 @@ class ApplicationController < ActionController::Base
     if resource.respond_to?(:admin?) && resource.admin?
       admin_dashboard_path     # admins land on the dashboard
     else
-      court_cases_path            # non-admins land on the people index
+      root_path            # non-admins land on the people index
     end
   end
   

@@ -270,6 +270,11 @@ SECRET_KEY_BASE=$(rails secret)
 
 **Note:** Right now for this project, we just have one database which is being used for development.
 
+**Note:** For privacy and contractual reasons, real client data from Old York is not included in this dump. Instead,
+`/oyhs court records/database dump.sql` contains the full schema (tables, constraints, triggers, stored
+procedures, events) and a small set of synthetic sample records that mimic the structure of the production
+data and allow the system to be evaluated.
+
 ---
 
 ## 6. Common Setup Issues and Solutions

@@ -42,6 +42,10 @@ class StoredProcedureService < ApplicationService
       client.next_result
       res = client.store_result
       participants = res ? res.to_a : []
+      # Convert proxy TINYINT to boolean
+      participants.each do |participant|
+        participant['proxy'] = participant['proxy'] == 1 || participant['proxy'] == true
+      end
     end
 
     # 3) Accusations
@@ -66,6 +70,10 @@ class StoredProcedureService < ApplicationService
       client.next_result
       res = client.store_result
       judgement = res&.to_a&.first
+      # Convert is_final TINYINT to boolean if judgement exists
+      if judgement
+        judgement['is_final'] = judgement['is_final'] == 1 || judgement['is_final'] == true
+      end
     end
 
     # Drain any remaining results (belt and suspenders)

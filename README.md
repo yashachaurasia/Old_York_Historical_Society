@@ -134,7 +134,12 @@ DB_PORT=3306
 - Values must match the remote database provided by the stakeholder.
 - Never commit `.env.development.local` to version control (it should already be in `.gitignore`).
 
-### Step 4: Run the Setup Script (Recommended)
+### Step 4: Run the Setup Script — First Time Only
+
+> **⚠ WARNING: Run `setup_and_run.sh` only once, on first-time setup.**
+> Re-running it on an already-configured machine will re-install gems, re-run all migrations,
+> and — if you confirm the prompts — **drop and reload the entire database schema, destroying all data.**
+> For every subsequent start of the application, use `run.sh` instead (see Step 6).
 
 From the project root:
 ```bash
@@ -147,13 +152,10 @@ The script will:
 1. Create (or update) the Conda environment from `oyhsenv.yml`.
 2. Activate the environment and install Ruby gems via Bundler.
 3. Ensure MySQL client libraries are present (e.g., `mysql@8.4` on macOS, `libmysqlclient-dev` on Linux).
-4. Run (best effort):
-```bash
-   bundle exec rails db:schema:load
-   bundle exec rails db:migrate
-```
-   to sync the schema with the remote database.
-5. Start the Rails server on port 3000.
+4. Prompt you for database credentials and create `.env.development.local`.
+5. Run pending Rails migrations (best effort).
+6. Optionally load the full schema from `database_dump.sql` — **requires typing YES twice** to confirm; skip this unless you are setting up a brand-new database.
+7. Start the Rails server on port 3000.
 
 If any step fails (e.g., due to limited DB permissions), the script logs a warning so you can contact the database administrator or debug.
 
@@ -187,17 +189,22 @@ User.create!(
 exit
 ```
 
-### Step 6: Start (or Restart) the Application Manually
+### Step 6: Starting the Application (Every Day After Setup)
 
-If the server is not already running (or you stopped it):
+> **Do not re-run `setup_and_run.sh` after the first setup.** It reinstalls dependencies, re-runs migrations, and can destroy your database if you confirm the schema load prompts.
+
+Use `run.sh` for all subsequent starts:
+
 ```bash
-# Ensure Conda environment is active and env vars are loaded
-conda activate oyhsenv
-export $(grep -v '^#' .env.development.local | xargs)
-
-# Start Rails server
-bundle exec rails server -b 0.0.0.0 -p 3000
+chmod +x run.sh   # only needed once
+./run.sh
 ```
+
+This script safely:
+
+1. Loads credentials from `.env.development.local`
+2. Activates the existing Conda environment
+3. Starts the Rails server on `http://0.0.0.0:3000`
 
 The application will be available at: `http://localhost:3000`
 

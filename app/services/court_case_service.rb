@@ -207,13 +207,13 @@ class CourtCaseService < ApplicationService
   def self.find_all(filters = {})
     begin
       sql = <<-SQL
-        SELECT 
+        SELECT
           cc.*,
           c.name as court_name,
           COUNT(DISTINCT p.person_id) as participant_count,
           GROUP_CONCAT(
-            DISTINCT cda.description
-            ORDER BY cda.description
+            DISTINCT a.description
+            ORDER BY a.description
             SEPARATOR '; '
           ) AS accusations_summary,
           GROUP_CONCAT(
@@ -222,12 +222,17 @@ class CourtCaseService < ApplicationService
             SEPARATOR ' | '
           ) AS defendants_summary
         FROM courtCase cc
-        INNER JOIN court c 
+        INNER JOIN court c
           ON cc.court_id = c.court_id
-        LEFT JOIN participation p 
+        LEFT JOIN participation p
           ON cc.case_id = p.case_id
+        LEFT JOIN caseAccusation ca
+          ON ca.case_id = cc.case_id
+        LEFT JOIN accusation a
+          ON a.accusation_code = ca.accusation_code
         LEFT JOIN case_defendants_agg cda
           ON cda.case_id = cc.case_id
+         AND cda.description = a.description
         WHERE 1=1
       SQL
 

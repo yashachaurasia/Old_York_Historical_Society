@@ -108,12 +108,16 @@
       <% @relationships_all.each do |relationship| %>
         <% person1_name =
              relationship['person1_name'].presence ||
-             [relationship['person1_first_name'], relationship['person1_last_name']].compact.join(' ').presence ||
+             [relationship['person1_first_name'], relationship['person1_last_name']]
+               .reject { |x| x.blank? || %w[UNKNOWN NA].include?(x.to_s.strip.upcase) }
+               .join(' ').presence ||
              "Person ##{relationship['related_id']}" %>
 
         <% person2_name =
              relationship['person2_name'].presence ||
-             [relationship['person2_first_name'], relationship['person2_last_name']].compact.join(' ').presence ||
+             [relationship['person2_first_name'], relationship['person2_last_name']]
+               .reject { |x| x.blank? || %w[UNKNOWN NA].include?(x.to_s.strip.upcase) }
+               .join(' ').presence ||
              "Person ##{relationship['related_to']}" %>
 
         <tr>

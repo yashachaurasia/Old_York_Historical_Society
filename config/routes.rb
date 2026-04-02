@@ -56,7 +56,7 @@ Rails.application.routes.draw do
     end
   end
 
-  resources :citations do
+  resources :citations, constraints: { id: /[^\/]+/ } do
     member do
       patch :toggle_active
     end

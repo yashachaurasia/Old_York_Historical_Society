@@ -17,12 +17,12 @@
   <h2>Relationship Information</h2>
   <dl class="details-grid">
     <dt>Person 1:</dt>
-    <dd><%= link_to "#{@relationship.person.first_name} #{@relationship.person.last_name}", @relationship.person %></dd>
-    
+    <dd><%= link_to person_display_name(@relationship.person), @relationship.person %></dd>
+
     <dt>Relationship Type:</dt>
     <dd><%= @relationship.relation.titleize %></dd>
-    
+
     <dt>Person 2:</dt>
-    <dd><%= link_to "#{@relationship.related_person.first_name} #{@relationship.related_person.last_name}", @relationship.related_person %></dd>
+    <dd><%= link_to person_display_name(@relationship.related_person), @relationship.related_person %></dd>
   </dl>
 </div>

@@ -1,5 +1,29 @@
 module ApplicationHelper
 
+  BLANK_NAME_VALUES = %w[UNKNOWN NA].freeze
+
+  # Build a display name from a person object or hash, omitting blank/UNKNOWN/NA parts.
+  # Handles both ActiveRecord objects (respond to methods) and Hash-like objects.
+  def person_display_name(person)
+    return '' unless person
+
+    if person.respond_to?(:[], false) && !person.respond_to?(:title, false)
+      # Hash-like (e.g. raw query result)
+      parts = [person['title'], person['first_name'], person['middle_name'],
+               person['last_name'], person['suffix']]
+    else
+      # ActiveRecord object
+      parts = []
+      parts << person.title  if person.respond_to?(:title)
+      parts << person.first_name
+      parts << person.middle_name if person.respond_to?(:middle_name)
+      parts << person.last_name
+      parts << person.suffix if person.respond_to?(:suffix)
+    end
+
+    parts.reject { |p| p.blank? || BLANK_NAME_VALUES.include?(p.to_s.strip.upcase) }.join(' ')
+  end
+
   # Display person's age (calculated via stored function)
   def person_age(person_data)
     if person_data['calculated_age']

@@ -83,9 +83,9 @@ You should now see files like:
 
 ---
 
-## 3. Place and enable the setup script
+## 3. Place and enable the scripts
 
-Ensure `setup_and_run.sh` is in the **project root**, at the same level as `Gemfile` and `oyhsenv.yml`:
+Both scripts should be in the **project root**, at the same level as `Gemfile` and `oyhsenv.yml`:
 
 ```text
 oyhs_court_records/
@@ -96,29 +96,33 @@ oyhs_court_records/
 ├── oyhsenv.yml
 ├── Gemfile
 ├── Gemfile.lock
-├── setup_and_run.sh   👈 here
+├── setup_and_run.sh   👈 first-time setup only
+├── run.sh             👈 use this every day after setup
 └── ...
 ```
 
-Make it executable:
+Make both scripts executable:
 
 ```bash
-chmod +x setup_and_run.sh
+chmod +x setup_and_run.sh run.sh
 ```
 
-Commit this script to the repo so others can use it.
+Commit both scripts to the repo so others can use them.
 
 ---
 
-## 4. Run the full setup
+## 4. Run the full setup — First Time Only
+
+> **⚠ WARNING: Run `setup_and_run.sh` only once, on first-time setup.**
+> Re-running it on an already-configured machine will reinstall gems, re-run all migrations,
+> and — if you confirm the prompts — **drop and reload the entire database schema, destroying all existing data.**
+> For every subsequent start of the application, use `run.sh` instead (see §7.2).
 
 Execute:
 
 ```bash
 ./setup_and_run.sh
 ```
-
-The script is **idempotent** — you can run it multiple times; it will reuse what’s already installed.
 
 ---
 
@@ -235,23 +239,39 @@ mysql -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USER" -p"$DB_PASSWORD" -e "SELECT 1;"
 
 ---
 
-### 5.6 Syncing the schema (best effort)
+### 5.6 Running pending migrations (best effort)
 
-Next, the script attempts:
+The script runs:
 
 ```bash
-bundle exec rails db:schema:load
 bundle exec rails db:migrate
 ```
 
-- `db:schema:load` tries to create tables from `db/schema.rb`.
-- `db:migrate` runs any pending migrations.
-
-If the stakeholder database is already created and locked down, `db:schema:load` may fail (e.g., insufficient privileges or existing tables). The script should warn but not exit. In that case, the pre-created schema remains as-is.
+This applies any pending Rails migrations to the remote database. If the database is locked down or already up to date, a warning is logged and the script continues.
 
 ---
 
-### 5.7 Start the Rails server
+### 5.7 Optional: load full schema from `database_dump.sql`
+
+If `database_dump.sql` is present in the project root, the script will offer to load it. This step:
+
+- **Drops and recreates all tables, views, stored procedures, triggers, and functions.**
+- **Destroys all existing data** in the target database.
+
+Because of this, the script requires you to type **`YES` twice** before proceeding:
+
+```text
+Type YES to confirm you want to load the schema: YES
+Type YES again to confirm (this cannot be undone): YES
+```
+
+Typing anything other than `YES` at either prompt cancels the load safely.
+
+> **Only use this step when setting up a brand-new, empty database.** Skip it if the database already has data or a schema in place.
+
+---
+
+### 5.8 Start the Rails server
 
 Finally, the script starts the Rails server:
 
@@ -308,19 +328,20 @@ To stop the app, press **Ctrl + C** in the terminal running the Rails server.
 
 ### 7.2 Restart later
 
-On another day:
+On every subsequent day, use `run.sh` — **not** `setup_and_run.sh`:
 
 ```bash
 cd /path/to/oyhs_court_records
-./setup_and_run.sh
+./run.sh
 ```
 
-The script will:
+This script only does three safe things:
 
-- Reuse the existing Conda env.
-- Reuse installed gems.
-- Reuse `.env.development.local` (no prompts).
-- Start the Rails server again on port 3000.
+1. Loads credentials from `.env.development.local`.
+2. Activates the existing Conda environment.
+3. Starts the Rails server on port 3000.
+
+It does **not** reinstall gems, re-run migrations, or touch the database.
 
 ---
 
@@ -352,9 +373,13 @@ The script will:
   `db/schema.rb`  
   Represents the Rails view of the MySQL schema (aligned with your SQL DDL).
 
-- **Bootstrap script**  
+- **First-time setup script**  
   `setup_and_run.sh`  
-  Automates environment creation, dependency installation, DB configuration, schema loading, and starting the server.
+  Run once on a new machine. Installs dependencies, creates the Conda env, configures credentials, runs migrations, optionally loads the full schema, and starts the server. Do not run this again after initial setup.
+
+- **Day-to-day start script**  
+  `run.sh`  
+  Use this every time you want to start the app. Activates the Conda env, loads env vars, and starts the Rails server. Safe to run repeatedly.
 
 ---
 
@@ -440,10 +465,10 @@ then verify:
 
 - `config/database.yml` uses `ENV.fetch` as shown in §8.
 - You are in the correct Conda environment.
-- Environment variables are present:
+- Environment variables are present. Use `run.sh` (the safe daily-start script):
 
   ```bash
-  ./setup_and_run.sh   # recommended
+  ./run.sh
   ```
 
 or manually:

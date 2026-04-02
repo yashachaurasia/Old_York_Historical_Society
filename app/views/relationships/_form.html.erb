@@ -15,7 +15,7 @@
   <div class="form-group">
     <%= form.label :related_id, "Person 1" %>
     <%= form.collection_select :related_id, @people, :person_id, 
-        ->(p) { "#{p.first_name} #{p.last_name} (ID: #{p.person_id})" }, 
+        ->(p) { "#{person_display_name(p)} (ID: #{p.person_id})" },
         { prompt: "Select first person" }, 
         { required: true, class: "form-control" } %>
   </div>
@@ -31,7 +31,7 @@
   <div class="form-group">
     <%= form.label :related_to, "Person 2" %>
     <%= form.collection_select :related_to, @people, :person_id, 
-        ->(p) { "#{p.first_name} #{p.last_name} (ID: #{p.person_id})" }, 
+        ->(p) { "#{person_display_name(p)} (ID: #{p.person_id})" },
         { prompt: "Select second person" }, 
         { required: true, class: "form-control" } %>
   </div>

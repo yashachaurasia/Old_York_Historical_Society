@@ -21,7 +21,7 @@
     <% @participations.each do |participation| %>
       <tr>
         <td><%= link_to participation.case_id, participation.court_case %></td>
-        <td><%= link_to "#{participation.person.first_name} #{participation.person.last_name}", participation.person %></td>
+        <td><%= link_to person_display_name(participation.person), participation.person %></td>
         <td><%= participation.participant_type.titleize %></td>
         <td><%= participation.proxy ? "Yes" : "No" %></td>
         <td><%= participation.court_case.court.name %></td>

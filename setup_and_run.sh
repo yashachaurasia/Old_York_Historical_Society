@@ -113,6 +113,10 @@ if command -v conda >/dev/null 2>&1; then
 
   echo "[INFO] Conda env file: $CONDA_ENV_FILE (name: $ENV_NAME)"
 
+  # conda-forge activate/deactivate scripts reference uninitialized variables,
+  # so disable nounset for all conda operations.
+  set +u
+
   # Enable conda in this non-interactive shell
   eval "$(conda shell.bash hook)" || true
 
@@ -126,7 +130,13 @@ if command -v conda >/dev/null 2>&1; then
 
   echo "[INFO] Activating conda env '$ENV_NAME'..."
   conda activate "$ENV_NAME"
+  set -u
   echo "[OK] Activated conda env '$ENV_NAME'"
+
+  # Prepend conda env bin to PATH so its ruby/gem/bundle shadow system Ruby
+  CONDA_ENV_BIN="$(conda info --base)/envs/$ENV_NAME/bin"
+  export PATH="$CONDA_ENV_BIN:$PATH"
+  echo "[INFO] Ruby in use: $(which ruby) ($(ruby -v))"
 
 else
   echo "[WARN] Conda not found. Using system Ruby/Gems."
@@ -136,8 +146,8 @@ fi
 ########################################
 # 3. Ensure Bundler is available
 ########################################
-if command -v bundle >/dev/null 2>&1; then
-  echo "[INFO] Bundler already available: $(command -v bundle)"
+if gem list bundler -i >/dev/null 2>&1; then
+  echo "[INFO] Bundler already available: $(which bundle)"
 else
   echo "[INFO] Bundler not found, installing via 'gem install bundler'..."
   gem install bundler
@@ -205,23 +215,47 @@ else
 fi
 
 ########################################
-# 7. Sync schema and run migrations (best effort)
+# 7. Run migrations (best effort)
 ########################################
-echo "[INFO] Attempting: rails db:schema:load (this may fail on a locked/managed DB)..."
-if bundle exec rails db:schema:load 2>/tmp/db_schema_load.log; then
-  echo "[OK] db:schema:load completed or no changes needed."
-else
-  echo "[WARN] db:schema:load failed. This is common if:"
-  echo "       - The database already exists and you lack DROP privileges, or"
-  echo "       - The stakeholder manages schema directly."
-  echo "       See /tmp/db_schema_load.log for details if needed."
-fi
-
 echo "[INFO] Running: rails db:migrate (if there are pending migrations)..."
 if bundle exec rails db:migrate 2>/tmp/db_migrate.log; then
   echo "[OK] db:migrate completed or no migrations to run."
 else
   echo "[WARN] db:migrate failed. See /tmp/db_migrate.log if that matters."
+fi
+
+########################################
+# 7b. Optional: load schema from database_dump.sql
+########################################
+if [ -f "database_dump.sql" ]; then
+  echo
+  echo "========================================================"
+  echo "[WARNING] Schema load from database_dump.sql"
+  echo "  This will DROP and RECREATE all tables, views,"
+  echo "  stored procedures, triggers, and functions."
+  echo "  ALL EXISTING DATA WILL BE LOST."
+  echo "========================================================"
+  read -rp "  Type YES to confirm you want to load the schema: " CONFIRM1
+  if [ "${CONFIRM1}" = "YES" ]; then
+    read -rp "  Type YES again to confirm (this cannot be undone): " CONFIRM2
+    if [ "${CONFIRM2}" = "YES" ]; then
+      echo "[INFO] Loading database_dump.sql into ${DB_HOST:-127.0.0.1}/${DB_NAME}..."
+      if mysql -h "${DB_HOST:-127.0.0.1}" -P "${DB_PORT:-3306}" \
+               -u "${DB_USER:-root}" -p"${DB_PASSWORD:-}" \
+               "${DB_NAME}" < database_dump.sql; then
+        echo "[OK] Schema loaded successfully."
+      else
+        echo "[ERROR] Schema load failed. Check your credentials and database_dump.sql."
+        exit 1
+      fi
+    else
+      echo "[INFO] Schema load cancelled (second confirmation not given)."
+    fi
+  else
+    echo "[INFO] Schema load skipped."
+  fi
+else
+  echo "[INFO] No database_dump.sql found – skipping schema load."
 fi
 
 ########################################
